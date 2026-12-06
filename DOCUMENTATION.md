@@ -2,80 +2,42 @@
 
 ## 1. Project overview
 
-WEBLOX Studios is a multi-page company website and internal staff platform delivered as one React application. It includes:
+WEBLOX Studios is a public company website with staff and intern workspaces. The public site handles service enquiries and internship applications. The private workspace supports account access, attendance, check-ins, messaging, staff portfolios, certificates, and administration.
 
-- A public studio website with service enquiries and internship applications.
-- Staff sign-in, attendance, check-ins, and account activation.
-- Staff and intern administration, plus a master administrator console.
-- An inbox for announcements and weekly attendance/check-in reports.
-- Staff portfolio editing and publishing.
-- Per-account image libraries with reusable hosted image URLs.
-- Light and dark themes across dashboard settings.
-- A Node.js HTTP API backed by PostgreSQL.
-
-The frontend is a single Vite and React application. `index.html` is the only HTML entry point; React Router serves the homepage, public pages, portals, portfolio builder, and admin tools at clean URLs. Some `.html` URLs remain supported as aliases for older links, but they are not separate frontend files. The API runs as a separate Node process.
+The repository is being migrated to a Next.js App Router frontend with TypeScript and Tailwind CSS, alongside a separate TypeScript API and PostgreSQL database. Existing React screens have been moved to `frontend/src/legacy/` as a temporary compatibility layer while routes, components, and styling are ported. That directory still contains the old CSS and React Router application; it is migration input, not the target structure.
 
 ## 2. Technology stack
 
-- **Frontend/build:** Vite, HTML, CSS, JavaScript modules, React dependencies.
-- **Backend:** Node.js built-in HTTP server (ES modules).
-- **Database:** PostgreSQL using `pg`.
-- **Authentication:** Password hashes using Node `scrypt`; opaque session tokens are stored as SHA-256 hashes in PostgreSQL and delivered in an HttpOnly cookie.
-- **Hosting:** Static frontend can be built/deployed on Vercel; API configuration in the repository targets a Render service.
+- **Frontend:** Next.js App Router, React, TypeScript, and Tailwind CSS.
+- **Backend:** Node.js HTTP API written in TypeScript.
+- **Database:** PostgreSQL using `pg`; numbered SQL migrations are preserved.
+- **Authentication:** Password hashes use Node `scrypt`; opaque session tokens are stored as SHA-256 hashes in PostgreSQL and delivered in an HttpOnly cookie.
+- **Hosting:** The frontend is configured for a Next.js deployment on Vercel; the API remains a separate Node service.
 
 ## 3. Repository layout
 
 | Path | Purpose |
 | --- | --- |
-| `index.html` | Single HTML entry point for all React Router pages. |
-| `src/main.jsx` | Main public React app bootstrap. |
-| `src/App.jsx` | React Router routes for the homepage, public pages, portals, and admin tools. |
-| `src/components/home/HomePage.jsx` | Public homepage sections, navigation, theme control, and project enquiry form. |
-| `src/components/home/HomePage.css` | Homepage header and enquiry form styles. |
-| `src/components/marketing/MarketingPage.jsx` | Maintained route-specific marketing pages for ventures, services, studio, careers, insights, and contact. |
-| `public/assets/weblox-services.svg` | Vector Services banner, rebuilt from the supplied six-card design reference. |
-| `src/portfolio.jsx` | Public portfolio route; reads only published portfolio snapshots. |
-| `src/components/PortfolioPresentation.jsx` | Shared portfolio presentation used by the public page and live builder preview. |
-| `src/portfolio-presentation.css` | Shared responsive portfolio layout and light/dark theme styling. |
-| `src/sign-in.jsx` | React public workspace audience chooser. |
-| `src/sign-in.css` | Public sign-in chooser styles. |
-| `src/staff-sign-in.jsx` | React staff sign-in and invitation activation behavior. |
-| `src/staff-sign-in.css` | Staff sign-in styles. |
-| `src/staff-dashboard.jsx` | React staff dashboard, including session, attendance, inbox, and portfolio summary. |
-| `src/staff-dashboard.css` | Staff dashboard and portfolio presentation styles. |
-| `src/staff-portfolio.jsx` | React portfolio editor, autosave, preview, and publish controls. |
-| `src/staff-portfolio.css` | Portfolio builder styles. |
-| `src/components/ImageLibrary.jsx` | Shared image library interface for staff, interns, and administrators. |
-| `src/lib/imageLibrary.js` | Image upload and URL helpers. |
-| `src/components/ThemeSettings.jsx` | Shared light/dark theme controls used in dashboard settings. |
-| `src/staff-admin.jsx` | React staff admin sign-in, invitation, directory, activity, and message tools. |
-| `src/staff-admin.css` | Staff admin dashboard and recipient picker styles. |
-| `src/master-admin.jsx` | React master admin console, organization administration, messaging, and portfolio builder. |
-| `src/master-admin.css` | Master admin pages, navigation, forms, and recipient picker styles. |
-| `src/intern-portal.jsx` | React intern sign-in, check-ins, history, and inbox. |
-| `src/intern-portal.css` | Intern portal styles. |
-| `src/internship-page.jsx` | React internship landing page, program overview, and sample certificate showcase. |
-| `src/internship-page.css` | Internship landing page and certificate sample styles. |
-| `src/lib/staffAuth.js` | Shared browser-side auth/session request helpers. |
-| `src/lib/internshipApi.js` | Public internship API client helpers. |
-| `src/branded-loader.js` | Branded page loader; minimum display duration is 7,000 ms. |
-| `src/styles.css`, `src/portfolio.css` | Shared and portfolio styles. |
-| `server/index.js` | HTTP API routes, auth, input checks, scheduled report trigger. |
-| `server/store.js` | PostgreSQL data access. |
-| `server/certificates.js` | Branded internship credential image and PDF generation. |
-| `server/migrate.js` | Applies ordered, versioned SQL migrations. |
-| `server/migrations/*.sql` | Database schema and incremental changes, including the dashboard image library. |
-| `server/bootstrap-admin.js` | One-time first master administrator setup. |
-| `vite.config.js` | Vite single entry build and local `/api` proxy. |
-| `vercel.json` | Production `/api/*` proxy and SPA route rewrites. |
+| `frontend/src/app/` | Next.js layouts, route entry points, and global Tailwind entry. |
+| `frontend/src/legacy/` | Existing screens and styles being migrated into native Next routes and Tailwind. |
+| `frontend/public/` | Public logos, illustrations, and other static assets. |
+| `backend/src/index.ts` | HTTP API routes, authentication, input checks, and scheduled report trigger. |
+| `backend/src/db/store.ts` | PostgreSQL data access. |
+| `backend/src/db/migrate.ts` | Applies ordered, versioned SQL migrations. |
+| `backend/migrations/*.sql` | Database schema and incremental changes. |
+| `frontend/package.json` | Next.js frontend workspace dependencies and commands. |
+| `backend/package.json` | TypeScript API workspace dependencies and commands. |
+| `backend/src/certificates.ts` | Branded internship credential image and PDF generation. |
+| `backend/src/bootstrap-admin.ts` | One-time first master administrator setup. |
+| `frontend/next.config.ts` | Next.js configuration. |
+| `frontend/vercel.json` | API proxy to the separately deployed API service. |
 | `.env.example` | Example local environment variables. |
-
 ## 4. Prerequisites
 
-- Node.js with npm.
+- Node.js 20.9 or newer with npm.
 - PostgreSQL, either local or hosted.
 - A database and database login owned/authorized to create and update the app schema.
-- For production, a static frontend host and a Node-compatible API host.
+- For production, a Next.js host and a Node-compatible API host.
 
 Install packages from the repository root:
 
@@ -87,11 +49,12 @@ Useful npm scripts:
 
 | Command | Description |
 | --- | --- |
-| `npm run dev` | Start the Vite development server. The `/api` requests proxy to `http://localhost:3001`. |
+| `npm run dev` | Start the Next.js development server at `http://localhost:3000`. |
 | `npm run server` | Start the Node API; it migrates the database before listening. |
 | `npm run admin:bootstrap -- "email" "Name"` | Create the first master administrator if none exists. |
-| `npm run build` | Build the single React application into `dist/`. |
-| `npm run preview` | Preview the Vite production build locally. |
+| `npm run build` | Build the Next.js application. |
+| `npm run typecheck` | Check the frontend and backend TypeScript projects. |
+| `npm run start` | Start the production Next.js server. |
 
 ## 5. Local development setup
 
@@ -101,10 +64,11 @@ Useful npm scripts:
    ```env
    DATABASE_URL=postgresql://weblox_app:your_password@localhost:5432/weblox_studios
    API_PORT=3001
-   APP_ORIGIN=http://localhost:5173
+   APP_ORIGIN=http://localhost:3000
    ```
 
 3. Keep `.env` private and do not commit credentials.
+   If your database is hosted on Render and you are running the API locally, use the database's **External Database URL** from its Connect menu. Render's internal hostname only resolves from services inside Render. External Render URLs use TLS; the API enables it automatically for `*.render.com` hosts.
 4. Start the API in one terminal:
 
    ```sh
@@ -119,7 +83,7 @@ Useful npm scripts:
    npm run dev
    ```
 
-6. Open the Vite URL printed in the terminal, normally `http://localhost:5173`.
+6. Open the Next.js URL printed in the terminal, normally `http://localhost:3000`.
 7. Create the initial master administrator once:
 
    ```sh
@@ -135,22 +99,29 @@ Useful npm scripts:
 | `DATABASE_URL` | Yes | PostgreSQL connection string. |
 | `PORT` | No | Hosting platform port; takes precedence over `API_PORT`. |
 | `API_PORT` | No | Local API port; defaults to `3001`. |
-| `APP_ORIGIN` | No | Exact allowed frontend origin for API CORS; defaults to `http://localhost:5173`. |
+| `APP_ORIGIN` | No | Exact allowed frontend origin for API CORS; defaults to `http://localhost:3000`. |
 | `DATABASE_SSL` | No | Set to `true` to enable TLS with certificate validation for PostgreSQL. |
 | `DB_POOL_MAX` | No | Maximum PostgreSQL pool size; defaults to `10`. |
 | `NODE_ENV` | No | In production, adds the `Secure` attribute to session cookies. |
 | `REPORT_TIME_ZONE` | No | IANA timezone used for weekly report scheduling; defaults to `Africa/Lagos`. |
+| `EMAIL_PROVIDER` | No | Set to `brevo` to use Brevo transactional email. |
+| `BREVO_ENABLED` | No | Set to `true` to send invitation emails; defaults to disabled when missing. |
+| `BREVO_API_KEY` | For email | Brevo API key. Keep it in the backend environment only. |
+| `BREVO_API_BASE_URL` | No | Brevo API base URL; defaults to `https://api.brevo.com/v3`. |
+| `BREVO_SENDER_EMAIL` | For email | Verified sender address in Brevo. |
+| `BREVO_SENDER_NAME` | No | Sender display name; defaults to `WEBLOX Studios`. |
+| `BREVO_REPLY_TO_EMAIL` | No | Optional reply-to address. |
 
 ## 7. Product workflows
 
 ### 7.1 Public website and routes
 
-The site has one root HTML entry point, `index.html`, which loads `src/main.jsx` and the React application in `src/App.jsx`. React Router serves the home page, public marketing routes, sign-in screens, dashboards, internship portal, portfolio builder, and public portfolio. All active pages are maintained in readable React source modules; the recovered minified legacy bundle has been retired. Vercel rewrites route requests to `index.html`; old `.html` paths are retained as route aliases for compatibility. Visitors can submit service enquiries or internship applications, which the API validates and stores in PostgreSQL.
+Next.js App Router route entry points live under `frontend/src/app/`. During the migration, a catch-all compatibility route mounts the existing React Router application from `frontend/src/legacy/` so the current URLs and workflows remain available while each screen is ported. The Vercel config only proxies `/api/*` requests to the separate API; Next.js handles frontend routes. Visitors can submit service enquiries or internship applications, which the API validates and stores in PostgreSQL.
 
 ### 7.2 Staff and intern access
 
-- Admins invite staff through the staff admin console. Invitations expire after 48 hours and are delivered by copying a URL and sharing it through a private channel.
-- Staff activate an invitation and choose their own password. Passwords must meet the minimum length enforced by the API when set through account creation/password update flows.
+- Admins invite staff through the staff admin console. With Brevo configured, the API emails a single-use setup link that expires after 48 hours. If delivery is disabled or fails, the admin can copy the same secure link and share it privately.
+- Invitees open the link, confirm the invited email, and choose their own password. Passwords must meet the minimum length enforced by the API.
 - Admins can onboard interns with a temporary password and share it privately.
 - Staff and interns authenticate at `/staff-sign-in`; the account type determines the destination and available portal. The `/staff-sign-in.html` alias also works.
 - Sessions last seven days. Signing out deletes the active server session and clears the cookie.
@@ -250,11 +221,11 @@ All API routes are under `/api`. Authenticated routes use the `weblox_session` H
 | `POST` | `/api/admin/staff/:id/portfolio/publish` | Admin publish a staff portfolio. |
 | `POST` | `/api/admin/staff/:id/portfolio/unpublish` | Admin unpublish a staff portfolio. |
 
-Some restore and pending-invitation routes use additional `/restore` or `/api/admin/staff-directory/:email` paths; refer to `server/index.js` for exact authorization and request schemas.
+Some restore and pending-invitation routes use additional `/restore` or `/api/admin/staff-directory/:email` paths; refer to `backend/src/index.ts` for exact authorization and request schemas.
 
 ## 9. Database and migrations
 
-`server/migrate.js` reads SQL files in `server/migrations/` in filename order. It records applied migration IDs in `schema_migrations`; migrations are run before the API begins listening and by the bootstrap command.
+`backend/src/db/migrate.ts` reads SQL files in `backend/migrations/` in filename order. It records applied migration IDs in `schema_migrations`; migrations are run before the API begins listening and by the bootstrap command.
 
 The migration set covers:
 
@@ -266,22 +237,23 @@ The migration set covers:
 - Account-owned image library metadata and stored image data.
 - Internship certificate records, generated PDFs, and shareable certificate images.
 
-Data access and transaction logic live in `server/store.js`. Back up PostgreSQL before production schema maintenance. Existing browser-local staff entries from older versions are not automatically imported; use the admin onboarding flow to create server-backed records.
+Data access and transaction logic live in `backend/src/db/store.ts`. Back up PostgreSQL before production schema maintenance. Existing browser-local staff entries from older versions are not automatically imported; use the admin onboarding flow to create server-backed records.
 
 ## 10. Build and deployment
 
 ### Frontend
 
-Run `npm run build`. Vite builds the single React entry at `index.html` and emits it and its assets to `dist/`; route-specific HTML files are not needed. The Vercel configuration rewrites app paths to `index.html`, proxies `/api/:path*` to `https://weblox-api.onrender.com/api/:path*`, and disables rewrite response caching for API requests. Update the API target if its service URL changes. When deploying to another static host, configure its SPA fallback so clean routes resolve to `index.html` while `/api/*` continues to reach the Node API.
+Run `npm run build` to build the Next.js frontend. Deploy the `frontend/` workspace on Vercel by setting its Root Directory to `frontend`; Next.js serves its App Router routes. The Vercel configuration at `frontend/vercel.json` proxies `/api/:path*` to `https://weblox-api.onrender.com/api/:path*` and disables rewrite response caching for API requests. Update the API target if its service URL changes.
 
 ### API
 
-Deploy the repository's Node service with:
+Deploy the repository's Node workspace with the repository root as the service directory:
 
 - Build/install command: `npm install`
 - Start command: `npm run server`
 - `DATABASE_URL`: hosted PostgreSQL connection string
 - `APP_ORIGIN`: exact production frontend origin, including scheme
+- `EMAIL_PROVIDER=brevo`, `BREVO_ENABLED=true`, `BREVO_API_KEY`, and `BREVO_SENDER_EMAIL` to send invitation emails; use a sender verified in Brevo
 - `NODE_ENV=production`
 - Optional `DATABASE_SSL=true` if required by the database provider
 - `REPORT_TIME_ZONE=Africa/Lagos` unless the organization chooses another timezone
@@ -297,15 +269,15 @@ The API process runs migrations on startup. For production, use a managed Postgr
 - The API validates request origins, requires sessions on protected routes, checks account types, and applies bounds/sanitization to portfolio fields and message inputs.
 - Use HTTPS for the deployed frontend/API and secure PostgreSQL connections in production.
 - Maintain backups and restrict database/network access to the application service and trusted operators.
-- Email delivery is not configured: invitations are copied for private sharing and internal messages are delivered to the in-app inbox.
+- Keep Brevo API credentials in the backend environment only. If delivery is not configured or the provider is unavailable, the invite remains valid and the admin can share its fallback link privately.
 
 ## 12. Troubleshooting
 
 | Symptom | Checks |
 | --- | --- |
 | API exits before listening | Check `DATABASE_URL`, PostgreSQL availability/permissions, and migration output. |
-| Browser reports failed API requests | Confirm API is running, Vite `/api` proxy is active locally, and `APP_ORIGIN` exactly matches the browser origin. |
-| Production API requests fail | Check the Vercel rewrite destination, Render service status, `APP_ORIGIN`, HTTPS, and database connectivity. |
+| Browser reports failed API requests | Confirm API is running and `APP_ORIGIN` exactly matches the browser origin. |
+| Production API requests fail | Check `frontend/vercel.json`, the Render service status, `APP_ORIGIN`, HTTPS, and database connectivity. |
 | Login fails after bootstrap | Use the one-time password printed by bootstrap; if lost, use a controlled database/admin recovery procedure. Bootstrap cannot create a second initial admin. |
 | Staff invitation cannot activate | Check expiry (48 hours), exact invited email, and whether it has already been activated. Create a fresh invitation if needed. |
 | Weekly report did not arrive | Check that the API was running at Friday 6:30 PM or afterward, the configured timezone, active recipient accounts, database logs, and `scheduled_report_runs`. |
@@ -313,8 +285,8 @@ The API process runs migrations on startup. For production, use a managed Postgr
 
 ## 13. Change and extension guidance
 
-- Add API behavior in `server/index.js`, persistent operations in `server/store.js`, and schema changes as a new numbered SQL migration.
-- Add or update browser behavior in the relevant React route/component under `src/`; `index.html` remains the single HTML entry point.
-- Register application routes in `src/App.jsx` and ensure the static host rewrites those routes to `index.html`. Add a separate Vite build input only if intentionally creating another standalone application entry point.
+- Add API behavior in `backend/src/index.ts`, persistent operations in `backend/src/db/store.ts`, and schema changes as a new numbered SQL migration.
+- Add frontend routes under `frontend/src/app/`, shared UI under `frontend/src/components/`, and feature-specific modules under `frontend/src/features/` as migration progresses.
+- Move remaining screens out of `frontend/src/legacy/`, replace their CSS with Tailwind utilities, and remove the compatibility route after all routes have native Next.js implementations.
 - Keep authentication and role checks on the API; hiding a frontend control is not authorization.
-- Keep the production API rewrite and frontend origin settings aligned when domains change.
+- Keep `frontend/vercel.json` and the frontend origin settings aligned when domains change.

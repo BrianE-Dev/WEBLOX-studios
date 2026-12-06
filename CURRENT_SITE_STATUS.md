@@ -1,11 +1,11 @@
 ﻿# WEBLOX Studios: Current Site Status
 
-**Review date:** 2026-09-28  
+**Review date:** 2026-12-03
 **Scope:** What is present in this repository's current frontend and API implementation. This is a code-based feature inventory; it does not certify that a live production deployment is configured or that every workflow has been manually exercised.
 
 ## What the site currently does
 
-WEBLOX Studios is a public company website with a React-based staff and intern workspace. The React frontend uses Vite and React Router, with a Node.js HTTP API and PostgreSQL database for persistent application data.
+WEBLOX Studios is a public company website with a React-based staff and intern workspace. The frontend migration to Next.js, TypeScript, and Tailwind is in progress. Existing screens are temporarily mounted from `frontend/src/legacy/`; the API and PostgreSQL migrations are separated under `backend/`.
 
 ### Public website
 
@@ -33,7 +33,13 @@ WEBLOX Studios is a public company website with a React-based staff and intern w
 - Authorized administrators can review internship submissions and download applicant résumés.
 - Administrators can preview weekly attendance/check-in summaries and send announcements or reports to selected workspace recipients.
 - A scheduled task in the running API checks for the weekly report trigger (Friday, 6:30 PM in the configured report timezone, defaulting to Africa/Lagos) and avoids duplicate reports for the same date.
-- PostgreSQL migrations manage application tables and schema changes. The Vercel configuration provides SPA route rewrites and proxies API requests to the configured API service.
+- PostgreSQL migrations manage application tables and schema changes. The Next.js App Router handles the converted frontend routes, and Vercel proxies `/api/*` requests to the configured API service.
+
+### Migration progress
+
+- Native Next.js and Tailwind pages: home, services, ventures, Signarol, studio, insights, careers, contact, internship, internship application, intern sign-in, and staff sign-in.
+- Transitional React Router screens: staff dashboard, staff administration, master administration, intern portal, public portfolio, and portfolio builder. They remain under `frontend/src/legacy/` with their previous CSS while they are ported.
+- The Vite entry point has been removed. `/api` requests use a local Next.js rewrite in development and the Vercel proxy in production.
 
 ## What has not been implemented (or is not evidenced here)
 
@@ -113,4 +119,4 @@ For each page, record: **Owner**, **content approver**, **content gathered**, **
 
 ## Notes and source of truth
 
-This document describes implemented code, not a product roadmap. Route wiring is in `src/App.jsx`; public and portal interfaces are under `src/`; API behavior is in `server/index.js` and `server/store.js`; database changes are under `server/migrations/`. See [DOCUMENTATION.md](DOCUMENTATION.md) for setup, API, deployment, and operational details. If this summary conflicts with current code, verify the source files and update this inventory.
+This document describes implemented code, not a product roadmap. The Next.js entry points are under `frontend/src/app/`; transitional React screens remain under `frontend/src/legacy/`; API behavior is in `backend/src/index.ts` and `backend/src/db/store.ts`; database changes are under `backend/migrations/`. See [DOCUMENTATION.md](DOCUMENTATION.md) for setup, API, deployment, and operational details. If this summary conflicts with current code, verify the source files and update this inventory.

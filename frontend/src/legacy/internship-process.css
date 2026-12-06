@@ -1,0 +1,12 @@
+.internship-process-grid{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:42px}
+.internship-process-grid::before{position:absolute;top:6px;right:12.5%;left:12.5%;height:1px;background:var(--internship-edge);content:""}
+.internship-process-grid article{position:relative;min-width:0;padding:0 18px;text-align:center}
+.internship-process-node{position:relative;z-index:1;display:block;width:13px;height:13px;margin:0 auto;border:3px solid var(--internship-paper);border-radius:50%;background:var(--internship-purple);box-shadow:0 0 0 1px #c4b5fd}
+.internship-process-grid h3{margin:18px 0 6px;color:var(--internship-ink);font-size:16px;font-weight:650;letter-spacing:-.02em}
+.internship-process-grid p{max-width:230px;margin:0 auto;color:var(--internship-muted);font-size:13px;line-height:1.65}
+.internship-cadence{display:grid;grid-template-columns:.7fr 1fr 1fr;align-items:start;gap:24px;margin-top:36px;padding-top:20px;border-top:1px solid var(--internship-edge)}
+.internship-cadence h3{margin:0;color:var(--internship-ink);font-size:13px;font-weight:650}
+.internship-cadence p{margin:0;color:var(--internship-muted);font-size:13px;line-height:1.65}
+.internship-cadence p span{display:block;margin-bottom:5px;color:var(--internship-purple);font:700 9px 'JetBrains Mono';letter-spacing:.14em}
+@media(max-width:800px){.internship-process-grid{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:28px}.internship-process-grid::before{display:none}.internship-process-grid article{padding:0 10px}.internship-cadence{grid-template-columns:1fr 1fr;gap:18px}.internship-cadence h3{grid-column:1/-1}}
+@media(max-width:520px){.internship-process-grid{grid-template-columns:1fr;gap:18px;margin-top:30px}.internship-process-grid article{padding:0 0 0 25px;text-align:left}.internship-process-node{position:absolute;top:2px;left:0;margin:0}.internship-process-grid h3{margin:0 0 4px;font-size:15px}.internship-process-grid p{max-width:none;margin:0;font-size:13px}.internship-cadence{grid-template-columns:1fr;gap:16px;margin-top:28px}.internship-cadence h3{grid-column:auto}}
