@@ -31,14 +31,44 @@
 .master-online-list li {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  border: 1px solid #7fe5a233;
-  border-radius: 999px;
-  background: #7fe5a20b;
+  gap: 0;
+  padding: 0;
+  border: 1px solid #4a445544;
+  border-radius: 12px;
+  background: #ffffff04;
   color: var(--text);
   font-size: 12px;
 }
+
+.master-online-list li::before { display: none; }
+.master-online-person {
+  display: grid;
+  grid-template-columns: 9px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 9px;
+  row-gap: 2px;
+  min-width: 190px;
+  border: 0;
+  padding: 10px 12px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.master-online-person-name { grid-column: 2; font-weight: 600; }
+.master-online-role { grid-column: 2 / 4; color: var(--muted); font-size: 10px; }
+.master-online-times { grid-column: 2 / 4; color: var(--muted); font-size: 10px; }
+.master-online-dot { grid-column: 1; grid-row: 1; width: 8px; height: 8px; border-radius: 50%; background: #47cf7b; box-shadow: 0 0 0 3px #47cf7b20, 0 0 10px #47cf7b88; animation: master-online-pulse 1.8s ease-in-out infinite; }
+@keyframes master-online-pulse { 50% { opacity: .45; box-shadow: 0 0 0 5px #47cf7b12, 0 0 4px #47cf7b55; } }
+.master-online-person:focus-visible { outline: 2px solid #8b5cf6; outline-offset: 4px; border-radius: 3px; }
+.master-attendance-detail { margin-top: 16px; padding: 16px; border: 1px solid #4a445544; border-radius: 10px; background: #ffffff06; }
+.master-attendance-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.master-attendance-heading h3 { margin: 6px 0 3px; font-size: 18px; }
+.master-attendance-heading p { margin: 0; color: var(--muted); font-size: 12px; }
+.master-attendance-table-wrap { max-height: 360px; overflow: auto; margin-top: 14px; }
+.master-attendance-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
+.master-attendance-table th, .master-attendance-table td { padding: 9px 10px; border-top: 1px solid #4a445544; white-space: nowrap; }
+.master-attendance-table th { color: var(--muted); font-weight: 600; }
 
 .master-online-list li::before {
   width: 7px;

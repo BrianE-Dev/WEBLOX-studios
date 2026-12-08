@@ -10,6 +10,14 @@ async function appendAdminAudit(db, event) {
       event.action, event.role || '', event.jobType || '', event.actor?.id || null,
       event.actor?.name || 'Unknown administrator', event.actor?.email || '', JSON.stringify(event.details || {})],
   )
+  if (event.details?.beforeAccountType || event.details?.afterAccountType) {
+    await db.query(
+      `INSERT INTO marketing_audit_log(actor_id,action,entity_type,entity_id,details)
+       VALUES($1,'user_role_changed','account',$2,$3::jsonb)`,
+      [event.actor?.id, event.personAccountId || event.personEmail,
+        JSON.stringify({ personName: event.personName, personEmail: event.personEmail, ...event.details })],
+    )
+  }
 }
 
 export function createPostgresStore(pool) {
@@ -544,25 +552,44 @@ export function createPostgresStore(pool) {
       await pool.query("INSERT INTO staff_signins (account_id) VALUES ($1)", [accountId]);
     },
 
-    async recordAttendance(accountId, action) {
+    async recordAttendance(accountId, action, attendanceDate) {
       const column = action === "clock_in" ? "clock_in_at" : "clock_out_at";
       const client = await pool.connect();
       try {
         await client.query("BEGIN");
+        await client.query(
+          `INSERT INTO staff_attendance (account_id, attendance_date) VALUES ($1, $2)
+           ON CONFLICT (account_id, attendance_date) DO NOTHING`, [accountId, attendanceDate],
+        );
         const { rows } = await client.query(
-          `INSERT INTO staff_attendance (account_id, attendance_date, ${column})
-           VALUES ($1, CURRENT_DATE, now())
-           ON CONFLICT (account_id, attendance_date) DO UPDATE
-             SET ${column} = EXCLUDED.${column}, updated_at = now()
+          `SELECT attendance_date AS date, clock_in_at AS "clockInAt", clock_out_at AS "clockOutAt"
+           FROM staff_attendance WHERE account_id = $1 AND attendance_date = $2 FOR UPDATE`, [accountId, attendanceDate],
+        );
+        const current = rows[0];
+        if (action === "clock_in" && current.clockInAt) {
+          await client.query("ROLLBACK");
+          return { error: "You have already clocked in today." };
+        }
+        if (action === "clock_out" && !current.clockInAt) {
+          await client.query("ROLLBACK");
+          return { error: "Clock in before you clock out." };
+        }
+        if (action === "clock_out" && current.clockOutAt) {
+          await client.query("ROLLBACK");
+          return { error: "You have already clocked out today." };
+        }
+        const { rows: updated } = await client.query(
+          `UPDATE staff_attendance SET ${column} = now(), updated_at = now()
+           WHERE account_id = $1 AND attendance_date = $2
            RETURNING attendance_date AS date, clock_in_at AS "clockInAt", clock_out_at AS "clockOutAt"`,
-          [accountId],
+          [accountId, attendanceDate],
         );
         await client.query(
           `INSERT INTO staff_attendance_events (account_id, action) VALUES ($1, $2)`,
           [accountId, action],
         );
         await client.query("COMMIT");
-        return rows[0];
+        return { attendance: updated[0] };
       } catch (error) {
         await client.query("ROLLBACK");
         throw error;
@@ -571,25 +598,57 @@ export function createPostgresStore(pool) {
       }
     },
 
-    async getAttendance(accountId) {
+    async getAttendance(accountId, attendanceDate) {
       const { rows } = await pool.query(
         `SELECT attendance_date AS date, clock_in_at AS "clockInAt", clock_out_at AS "clockOutAt"
-         FROM staff_attendance WHERE account_id = $1 AND attendance_date = CURRENT_DATE`, [accountId],
+         FROM staff_attendance WHERE account_id = $1 AND attendance_date = $2`, [accountId, attendanceDate],
       );
       return rows[0] ?? null;
+    },
+
+    async getAttendanceHistory(accountId, limit = 14) {
+      const { rows } = await pool.query(
+        `SELECT attendance_date AS date, clock_in_at AS "clockInAt", clock_out_at AS "clockOutAt"
+         FROM staff_attendance WHERE account_id = $1 ORDER BY attendance_date DESC LIMIT $2`, [accountId, limit],
+      );
+      return rows;
+    },
+
+    async getMarketingAttendance(attendanceDate) {
+      const { rows } = await pool.query(
+        `SELECT a.id AS "accountId", a.name, a.account_type AS "accountType",
+           d.attendance_date AS date, d.clock_in_at AS "clockInAt", d.clock_out_at AS "clockOutAt"
+         FROM accounts a LEFT JOIN staff_attendance d
+           ON d.account_id = a.id AND d.attendance_date = $1
+         WHERE a.active = true AND a.account_type IN ('marketer', 'marketing_lead')
+         ORDER BY a.account_type, a.name`, [attendanceDate],
+      );
+      return rows;
+    },
+
+    async getMarketingAttendanceHistory(limit = 180) {
+      const { rows } = await pool.query(
+        `SELECT a.id AS "accountId", a.name, a.account_type AS "accountType",
+           d.attendance_date AS date, d.clock_in_at AS "clockInAt", d.clock_out_at AS "clockOutAt"
+         FROM staff_attendance d JOIN accounts a ON a.id = d.account_id
+         WHERE a.active = true AND a.account_type IN ('marketer', 'marketing_lead')
+         ORDER BY d.attendance_date DESC, a.name
+         LIMIT $1`, [limit],
+      );
+      return rows;
     },
 
     async listStaffActivity() {
       const { rows } = await pool.query(
         `SELECT a.name, a.email, 'login' AS "eventType", s.signed_in_at AS "occurredAt",
            NULL::date AS "attendanceDate", NULL::timestamptz AS "clockInAt", NULL::timestamptz AS "clockOutAt"
-         FROM staff_signins s JOIN accounts a ON a.id = s.account_id WHERE a.account_type = 'staff'
+         FROM staff_signins s JOIN accounts a ON a.id = s.account_id WHERE a.account_type IN ('staff','marketer','marketing_lead')
          UNION ALL
          SELECT a.name, a.email, e.action AS "eventType", e.occurred_at AS "occurredAt",
            e.occurred_at::date AS "attendanceDate",
            CASE WHEN e.action = 'clock_in' THEN e.occurred_at END AS "clockInAt",
            CASE WHEN e.action = 'clock_out' THEN e.occurred_at END AS "clockOutAt"
-         FROM staff_attendance_events e JOIN accounts a ON a.id = e.account_id WHERE a.account_type = 'staff'
+         FROM staff_attendance_events e JOIN accounts a ON a.id = e.account_id WHERE a.account_type IN ('staff','marketer','marketing_lead')
          ORDER BY "occurredAt" DESC`,
       );
       return rows;
@@ -779,14 +838,22 @@ export function createPostgresStore(pool) {
       );
     },
 
-    async listOnlineStaff() {
+    async listOnlineStaff(attendanceDate) {
       const { rows } = await pool.query(
-        `SELECT DISTINCT a.id, COALESCE(NULLIF(a.name, ''), a.email) AS name
-         FROM staff_presence p
-         JOIN accounts a ON a.id = p.account_id
-         WHERE a.account_type = 'staff' AND a.active = true
+        `SELECT DISTINCT a.id, COALESCE(NULLIF(a.name, ''), a.email) AS name,
+           a.account_type AS "accountType", a.role,
+           d.clock_in_at AS "clockInAt", d.clock_out_at AS "clockOutAt"
+         FROM accounts a
+         LEFT JOIN staff_presence p ON p.account_id = a.id
            AND p.last_seen_at >= now() - INTERVAL '6 minutes'
+         LEFT JOIN staff_attendance d ON d.account_id = a.id AND d.attendance_date = $1
+         WHERE a.active = true AND (
+           (a.account_type = 'staff' AND p.account_id IS NOT NULL)
+           OR (a.account_type IN ('marketer', 'marketing_lead')
+             AND d.clock_in_at IS NOT NULL AND d.clock_out_at IS NULL)
+         )
          ORDER BY name`,
+        [attendanceDate],
       );
       return rows;
     },

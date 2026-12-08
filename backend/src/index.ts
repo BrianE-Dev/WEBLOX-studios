@@ -222,6 +222,19 @@ function reportDateInZone(date = new Date()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: process.env.REPORT_TIME_ZONE || 'Africa/Lagos' }).format(date);
 }
 
+function reportTimeInZone(date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: process.env.REPORT_TIME_ZONE || 'Africa/Lagos', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${values.hour}:${values.minute}`;
+}
+
+async function getMarketingSetting(key, fallback) {
+  const { rows } = await pool.query("SELECT setting_value FROM marketing_settings WHERE setting_key=$1", [key]);
+  return rows[0]?.setting_value ?? fallback;
+}
+
 function isFridayEveningInZone(date = new Date()) {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: process.env.REPORT_TIME_ZONE || 'Africa/Lagos', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
@@ -254,6 +267,86 @@ async function runScheduledWeeklyReport() {
 }
 
 setInterval(() => runScheduledWeeklyReport().catch((error) => console.error('Scheduled weekly report failed:', error)), 60_000).unref();
+
+async function runMissingDailyReportReminders() {
+  const date = reportDateInZone();
+  const preferences = await getMarketingSetting('notification_preferences', { reportReminders: true });
+  if (preferences?.reportReminders === false) return;
+  const workingDays = await getMarketingSetting('working_days', [1, 2, 3, 4, 5]);
+  const weekday = new Date(`${date}T00:00:00Z`).getUTCDay() || 7;
+  if (!Array.isArray(workingDays) || !workingDays.includes(weekday)) return;
+  const deadline = await getMarketingSetting('report_deadline', '17:00');
+  if (reportTimeInZone() < String(deadline)) return;
+  await pool.query(`
+    INSERT INTO marketing_notifications(recipient_id,kind,title,body,entity_type,entity_id)
+    SELECT recipient.id,'daily_report_missing',
+      CASE WHEN recipient.id=marketer.id THEN 'Daily report is overdue' ELSE 'Missing daily report' END,
+      CASE WHEN recipient.id=marketer.id THEN 'Your report for '||$1||' has not been submitted.' ELSE marketer.name||' has not submitted a report for '||$1||'.' END,
+      'daily_report',$1||':'||marketer.id
+    FROM accounts marketer
+    CROSS JOIN LATERAL (
+      SELECT id FROM accounts
+      WHERE active=true AND (id=marketer.id OR account_type IN ('marketing_lead','admin','master_admin'))
+    ) recipient
+    WHERE marketer.active=true AND marketer.account_type='marketer'
+      AND NOT EXISTS (SELECT 1 FROM marketing_daily_reports r WHERE r.owner_id=marketer.id AND r.report_date=$1::date)
+    ON CONFLICT (recipient_id,kind,entity_id) WHERE kind='daily_report_missing' DO NOTHING
+  `, [date]);
+  if (preferences?.performanceAlerts !== false) {
+    await pool.query(`INSERT INTO marketing_notifications(recipient_id,kind,title,body,entity_type,entity_id)
+      SELECT a.id,'departmental_performance_alert','Daily reporting is incomplete',
+        (SELECT count(*)::text FROM accounts m WHERE m.active=true AND m.account_type='marketer'
+          AND NOT EXISTS(SELECT 1 FROM marketing_daily_reports r WHERE r.owner_id=m.id AND r.report_date=$1::date))
+        ||' marketer report(s) are still missing for '||$1||'.','daily_report',$1
+      FROM accounts a WHERE a.active=true AND a.account_type IN ('marketing_lead','admin','master_admin')
+        AND EXISTS(SELECT 1 FROM accounts m WHERE m.active=true AND m.account_type='marketer'
+          AND NOT EXISTS(SELECT 1 FROM marketing_daily_reports r WHERE r.owner_id=m.id AND r.report_date=$1::date))
+      ON CONFLICT(recipient_id,kind,entity_id) WHERE kind IN ('followup_approaching','followup_overdue','weekly_report_deadline','departmental_performance_alert') DO NOTHING`, [date]);
+  }
+}
+setInterval(() => runMissingDailyReportReminders().catch((error) => console.error('Daily report reminder failed:', error)), 60_000).unref();
+
+async function runMarketingFollowupReminders() {
+  const preferences = await getMarketingSetting('notification_preferences', { followupReminders: true });
+  if (preferences?.followupReminders === false) return;
+  await pool.query(`INSERT INTO marketing_notifications(recipient_id,kind,title,body,entity_type,entity_id)
+    SELECT f.owner_id,'followup_approaching','Follow-up coming up',
+      l.lead_code||' - '||l.business_name||' follow-up is due at '||to_char(f.due_at AT TIME ZONE $1,'YYYY-MM-DD HH24:MI')||'.',
+      'followup',f.id::text
+    FROM marketing_followups f JOIN marketing_leads l ON l.id=f.lead_id
+    WHERE f.state='Scheduled' AND f.due_at>now() AND f.due_at<=now()+interval '2 hours'
+    ON CONFLICT(recipient_id,kind,entity_id) WHERE kind IN ('followup_approaching','followup_overdue','weekly_report_deadline','departmental_performance_alert') DO NOTHING`, [process.env.REPORT_TIME_ZONE || 'Africa/Lagos']);
+  await pool.query(`INSERT INTO marketing_notifications(recipient_id,kind,title,body,entity_type,entity_id)
+    SELECT recipient.id,'followup_overdue',
+      CASE WHEN recipient.id=f.owner_id THEN 'Follow-up overdue' ELSE 'Team follow-up overdue' END,
+      l.lead_code||' - '||l.business_name||' follow-up for '||owner.name||' is overdue since '||to_char(f.due_at AT TIME ZONE $1,'YYYY-MM-DD HH24:MI')||'.',
+      'followup',f.id::text
+    FROM marketing_followups f JOIN marketing_leads l ON l.id=f.lead_id JOIN accounts owner ON owner.id=f.owner_id
+    CROSS JOIN LATERAL (SELECT id FROM accounts a WHERE a.active=true
+      AND (a.id=f.owner_id OR a.account_type IN ('marketing_lead','admin','master_admin'))) recipient
+    WHERE f.state='Scheduled' AND f.due_at<now()
+    ON CONFLICT(recipient_id,kind,entity_id) WHERE kind IN ('followup_approaching','followup_overdue','weekly_report_deadline','departmental_performance_alert') DO NOTHING`, [process.env.REPORT_TIME_ZONE || 'Africa/Lagos']);
+}
+setInterval(() => runMarketingFollowupReminders().catch((error) => console.error('Follow-up reminder failed:', error)), 60_000).unref();
+
+async function runWeeklyReportReminders() {
+  const preferences = await getMarketingSetting('notification_preferences', { weeklyReportReminders: true });
+  if (preferences?.weeklyReportReminders === false || await getMarketingSetting('reporting_period', 'daily_and_weekly') === 'daily') return;
+  const date=reportDateInZone();const weekday=new Date(`${date}T00:00:00Z`).getUTCDay();
+  if(weekday!==5)return;
+  const deadline=String(await getMarketingSetting('weekly_report_deadline','18:00'));
+  if(reportTimeInZone()<deadline)return;
+  const monday=new Date(`${date}T00:00:00Z`);monday.setUTCDate(monday.getUTCDate()-4);const weekStart=monday.toISOString().slice(0,10);
+  await pool.query(`INSERT INTO marketing_notifications(recipient_id,kind,title,body,entity_type,entity_id)
+    SELECT a.id,'weekly_report_deadline',
+      CASE WHEN a.account_type='marketing_lead' THEN 'Weekly department report is due' ELSE 'Weekly department report missing' END,
+      CASE WHEN a.account_type='marketing_lead' THEN 'Submit the department report for the week beginning '||$1||'.' ELSE 'The Marketing Team Lead has not submitted the weekly report beginning '||$1||'.' END,
+      'weekly_report',$1
+    FROM accounts a WHERE a.active=true AND a.account_type IN ('marketing_lead','admin','master_admin')
+      AND NOT EXISTS(SELECT 1 FROM marketing_weekly_reports w WHERE w.team_lead_id=a.id AND w.week_start=$1::date)
+    ON CONFLICT(recipient_id,kind,entity_id) WHERE kind IN ('followup_approaching','followup_overdue','weekly_report_deadline','departmental_performance_alert') DO NOTHING`,[weekStart]);
+}
+setInterval(() => runWeeklyReportReminders().catch((error) => console.error('Weekly report reminder failed:', error)), 60_000).unref();
 
 function validEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -403,8 +496,33 @@ async function handler(req, res) {
     const scopeSql = department ? "" : " AND owner_id = $1";
     const scopeArgs = department ? [] : [actor.id];
 
+    if (url.pathname === "/api/marketing/attendance") {
+      const attendanceDate = reportDateInZone();
+      if (req.method === "GET") {
+        const [attendance, recent, team, teamHistory] = await Promise.all([
+          store.getAttendance(actor.id, attendanceDate),
+          store.getAttendanceHistory(actor.id, 14),
+          department ? store.getMarketingAttendance(attendanceDate) : Promise.resolve([]),
+          department ? store.getMarketingAttendanceHistory(180) : Promise.resolve([]),
+        ]);
+        return send(res, 200, { date: attendanceDate, attendance, recent, team, teamHistory });
+      }
+      if (req.method === "POST") {
+        const body = await readBody(req);
+        if (!["clock_in", "clock_out"].includes(body.action)) return send(res, 400, { error: "Choose clock in or clock out." });
+        const result = await store.recordAttendance(actor.id, body.action, attendanceDate);
+        if (result.error) return send(res, 409, { error: result.error });
+        await pool.query(
+          "INSERT INTO marketing_audit_log(actor_id,action,entity_type,entity_id,details) VALUES($1,$2,'attendance',$3,$4::jsonb)",
+          [actor.id, body.action, actor.id, JSON.stringify({ attendanceDate, attendance: result.attendance })],
+        );
+        return send(res, 200, { attendance: result.attendance });
+      }
+      return send(res, 405, { error: "Method not allowed." });
+    }
+
     if (req.method === "GET" && url.pathname === "/api/marketing/leads") {
-      const { rows } = await pool.query(`SELECT l.*, a.name AS "ownerName" FROM marketing_leads l JOIN accounts a ON a.id=l.owner_id WHERE true${scopeSql} ORDER BY l.created_at DESC`, scopeArgs);
+      const { rows } = await pool.query(`SELECT l.*, a.name AS "ownerName", (l.attribution_expires_at<=now() AND l.status NOT IN ('Won','Lost','Rejected')) AS "attributionExpired" FROM marketing_leads l JOIN accounts a ON a.id=l.owner_id WHERE true${scopeSql} ORDER BY l.created_at DESC`, scopeArgs);
       return send(res, 200, { leads: rows });
     }
     if (req.method === "POST" && url.pathname === "/api/marketing/leads") {
@@ -423,19 +541,24 @@ async function handler(req, res) {
       try {
         await client.query("BEGIN");
         await client.query("SELECT pg_advisory_xact_lock(7192384)");
+        const settings = await client.query("SELECT setting_key,setting_value FROM marketing_settings WHERE setting_key IN ('attribution_validity_days','lead_approval_required')");
+        const settingValues = Object.fromEntries(settings.rows.map((row) => [row.setting_key, row.setting_value]));
+        const attributionDays = Math.max(1, Math.min(3650, Number(settingValues.attribution_validity_days ?? 90)));
+        const approvalRequired = settingValues.lead_approval_required !== false;
         const { rows: matches } = await client.query(`SELECT lead_code, business_name FROM marketing_leads WHERE (lower(business_name)=lower($1) OR ($2<>'' AND lower(email)=$2) OR ($3<>'' AND phone=$3) OR ($4<>'' AND lower(split_part(regexp_replace(website,'^https?://(www\\.)?','','i'),'/',1))=$4) OR ($5<>'' AND lower(social_url)=$5)) ORDER BY created_at LIMIT 4`, [businessName,email,phone,websiteDomain,socialUrl]);
-        const { rows } = await client.query(`INSERT INTO marketing_leads (owner_id,business_name,contact_name,email,phone,website,social_url,country,location,service,opportunity,estimated_value,source,notes) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *`, [actor.id,businessName,cleanText(body.contactName,160),email,phone,website,socialUrl,cleanText(body.country,100),cleanText(body.location,140),service,cleanText(body.opportunity,4000),estimatedValue,cleanText(body.source,120),cleanText(body.notes,4000)]);
+        const { rows } = await client.query(`INSERT INTO marketing_leads (owner_id,business_name,contact_name,email,phone,website,social_url,country,location,service,opportunity,estimated_value,source,notes,status,attribution_started_at,attribution_expires_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,CASE WHEN $15 THEN 'Pending Verification' ELSE 'Approved' END,now(),now()+($16::int*interval '1 day')) RETURNING *`, [actor.id,businessName,cleanText(body.contactName,160),email,phone,website,socialUrl,cleanText(body.country,100),cleanText(body.location,140),service,cleanText(body.opportunity,4000),estimatedValue,cleanText(body.source,120),cleanText(body.notes,4000),approvalRequired,attributionDays]);
         const lead = rows[0];
         const leadCode = `WEB-LEAD-${String(lead.id).padStart(6,"0")}`;
         await client.query("UPDATE marketing_leads SET lead_code=$2 WHERE id=$1",[lead.id,leadCode]);
-        await client.query("INSERT INTO marketing_lead_history (lead_id,actor_id,action,to_status,note) VALUES ($1,$2,'registered','Pending Verification',$3)",[lead.id,actor.id,matches.length ? `Potential duplicate: ${matches.map((item)=>item.lead_code).join(", ")}` : ""]);
+        await client.query("INSERT INTO marketing_lead_history (lead_id,actor_id,action,to_status,note) VALUES ($1,$2,$3,$4,$5)",[lead.id,actor.id,approvalRequired?'registered':'registered_auto_approved',approvalRequired?'Pending Verification':'Approved',matches.length ? `Potential duplicate: ${matches.map((item)=>item.lead_code).join(", ")}` : ""]);
         await client.query("INSERT INTO marketing_audit_log(actor_id,action,entity_type,entity_id,details) VALUES($1,'lead_registered','lead',$2,$3::jsonb)",[actor.id,String(lead.id),JSON.stringify({leadCode,businessName,possibleDuplicates:matches.map(item=>item.lead_code)})]);
-        const reviewers=await client.query("SELECT id FROM accounts WHERE active=true AND account_type IN ('marketing_lead','admin','master_admin') AND id<>$1",[actor.id]);for(const reviewer of reviewers.rows)await client.query("INSERT INTO marketing_notifications(recipient_id,kind,title,body,entity_type,entity_id) VALUES($1,'lead_pending_review','Lead requires verification',$2,'lead',$3)",[reviewer.id,`${leadCode} · ${businessName} was registered by ${actor.name}.`,String(lead.id)]);
+        await client.query("INSERT INTO marketing_notifications(recipient_id,kind,title,body,entity_type,entity_id) VALUES($1,'lead_registered','Lead registered',$2,'lead',$3)",[actor.id,approvalRequired?`${leadCode} was received and is waiting for verification.`:`${leadCode} was registered and approved automatically.`,String(lead.id)]);
+        if(approvalRequired){const reviewers=await client.query("SELECT id FROM accounts WHERE active=true AND account_type IN ('marketing_lead','admin','master_admin') AND id<>$1",[actor.id]);for(const reviewer of reviewers.rows)await client.query("INSERT INTO marketing_notifications(recipient_id,kind,title,body,entity_type,entity_id) VALUES($1,'lead_pending_review','Lead requires verification',$2,'lead',$3)",[reviewer.id,`${leadCode} · ${businessName} was registered by ${actor.name}.`,String(lead.id)]);}
         await client.query("COMMIT");
         return send(res,201,{lead:{...lead,lead_code:leadCode},possibleDuplicates:matches});
       } catch(error) { await client.query("ROLLBACK"); throw error; } finally { client.release(); }
     }
-    const leadRoute = url.pathname.match(/^\/api\/marketing\/leads\/(\d+)(?:\/(approve|reject|status|followups|evidence(?:\/\d+)?|disputes|request-info|ownership))?$/);
+    const leadRoute = url.pathname.match(/^\/api\/marketing\/leads\/(\d+)(?:\/(approve|reject|status|followups|evidence(?:\/\d+)?|disputes|request-info|ownership|attribution-extension))?$/);
     if (leadRoute) {
       const leadId = Number(leadRoute[1]);
       const action = leadRoute[2] || "";
@@ -496,13 +619,23 @@ async function handler(req, res) {
         if(!owner.rowCount)return send(res,400,{error:"Choose an active marketing account."});
         if(lead.owner_id===newOwner)return send(res,400,{error:"That person already owns this lead."});
         const client=await pool.connect();
-        try{await client.query("BEGIN");await client.query("UPDATE marketing_leads SET owner_id=$2,updated_at=now() WHERE id=$1",[leadId,newOwner]);await client.query("INSERT INTO marketing_lead_ownership_history(lead_id,previous_owner_id,new_owner_id,changed_by,reason) VALUES($1,$2,$3,$4,$5)",[leadId,lead.owner_id,newOwner,actor.id,reason]);await client.query("INSERT INTO marketing_lead_history(lead_id,actor_id,action,note) VALUES($1,$2,'ownership_changed',$3)",[leadId,actor.id,reason]);await client.query("INSERT INTO marketing_audit_log(actor_id,action,entity_type,entity_id,details) VALUES($1,'lead_ownership_changed','lead',$2,$3::jsonb)",[actor.id,String(leadId),JSON.stringify({previousOwner:lead.owner_id,newOwner,reason})]);await client.query("INSERT INTO marketing_notifications(recipient_id,kind,title,body,entity_type,entity_id) VALUES($1,'lead_assigned','Lead assigned to you',$2,'lead',$3)",[newOwner,`${lead.lead_code} ownership was assigned to you. Reason: ${reason}`,String(leadId)]);await client.query("COMMIT");}catch(error){await client.query("ROLLBACK");throw error;}finally{client.release();}
+        try{await client.query("BEGIN");const validity=await client.query("SELECT setting_value FROM marketing_settings WHERE setting_key='attribution_validity_days'");const days=Math.max(1,Math.min(3650,Number(validity.rows[0]?.setting_value??90)));await client.query("UPDATE marketing_leads SET owner_id=$2,attribution_started_at=now(),attribution_expires_at=now()+($3::int*interval '1 day'),updated_at=now() WHERE id=$1",[leadId,newOwner,days]);await client.query("INSERT INTO marketing_lead_ownership_history(lead_id,previous_owner_id,new_owner_id,changed_by,reason) VALUES($1,$2,$3,$4,$5)",[leadId,lead.owner_id,newOwner,actor.id,reason]);await client.query("INSERT INTO marketing_lead_history(lead_id,actor_id,action,note) VALUES($1,$2,'ownership_changed',$3)",[leadId,actor.id,reason]);await client.query("INSERT INTO marketing_audit_log(actor_id,action,entity_type,entity_id,details) VALUES($1,'lead_ownership_changed','lead',$2,$3::jsonb)",[actor.id,String(leadId),JSON.stringify({previousOwner:lead.owner_id,newOwner,reason,attributionValidityDays:days})]);await client.query("INSERT INTO marketing_notifications(recipient_id,kind,title,body,entity_type,entity_id) VALUES($1,'lead_assigned','Lead assigned to you',$2,'lead',$3)",[newOwner,`${lead.lead_code} ownership was assigned to you. Reason: ${reason}`,String(leadId)]);await client.query("COMMIT");}catch(error){await client.query("ROLLBACK");throw error;}finally{client.release();}
         return send(res,200,{ok:true,ownerId:newOwner});
+      }
+      if(req.method==="POST"&&action==="attribution-extension"){
+        if(!isAdministrator(actor))return send(res,403,{error:"Only management can approve an attribution extension."});
+        const body=await readBody(req);const reason=cleanText(body.reason,1000);
+        if(reason.length<8)return send(res,400,{error:"Provide a reason of at least 8 characters for this extension."});
+        const setting=await getMarketingSetting('attribution_renewal_days',30);const days=Math.max(1,Math.min(365,Number(setting)||30));
+        const client=await pool.connect();let changed;
+        try{await client.query("BEGIN");changed=await client.query("UPDATE marketing_leads SET attribution_expires_at=GREATEST(COALESCE(attribution_expires_at,now()),now())+($2::int*interval '1 day'),updated_at=now() WHERE id=$1 RETURNING attribution_expires_at",[leadId,days]);await client.query("INSERT INTO marketing_lead_history(lead_id,actor_id,action,note) VALUES($1,$2,'attribution_extension_approved',$3)",[leadId,actor.id,`${days} days: ${reason}`]);await client.query("INSERT INTO marketing_audit_log(actor_id,action,entity_type,entity_id,details) VALUES($1,'attribution_extension_approved','lead',$2,$3::jsonb)",[actor.id,String(leadId),JSON.stringify({days,reason,expiresAt:changed.rows[0].attribution_expires_at})]);await client.query("INSERT INTO marketing_notifications(recipient_id,kind,title,body,entity_type,entity_id) VALUES($1,'attribution_extended','Lead attribution extended',$2,'lead',$3)",[lead.owner_id,`${lead.lead_code} attribution was extended by ${days} days.`,String(leadId)]);await client.query("COMMIT");}catch(error){await client.query("ROLLBACK");throw error;}finally{client.release();}
+        return send(res,200,{ok:true,attributionExpiresAt:changed.rows[0].attribution_expires_at,days});
       }
       if (req.method === "POST" && action === "followups") {
         const body=await readBody(req); const dueAt=new Date(body.dueAt);
         if (Number.isNaN(dueAt.getTime()) || dueAt.getTime() < Date.now()-60_000) return send(res,400,{error:"Choose a valid future follow-up date."});
-        const result=await pool.query("INSERT INTO marketing_followups (lead_id,owner_id,due_at,method,note) VALUES ($1,$2,$3,$4,$5) RETURNING *",[leadId,lead.owner_id,dueAt.toISOString(),cleanText(body.method,40)||"Call",cleanText(body.note,1500)]);
+        const note=cleanText(body.note,1500);if(note.length<8)return send(res,400,{error:"Add at least 8 characters describing the planned follow-up."});
+        const result=await pool.query("INSERT INTO marketing_followups (lead_id,owner_id,due_at,method,note) VALUES ($1,$2,$3,$4,$5) RETURNING *",[leadId,lead.owner_id,dueAt.toISOString(),cleanText(body.method,40)||"Call",note]);
         return send(res,201,{followup:result.rows[0]});
       }
       if (req.method === "POST" && ["approve","reject"].includes(action)) {
@@ -529,19 +662,32 @@ async function handler(req, res) {
     }
     const followupDone=url.pathname.match(/^\/api\/marketing\/followups\/(\d+)\/complete$/);
     if(req.method==="POST"&&followupDone){
-      const result=await pool.query(`UPDATE marketing_followups SET state='Completed',completed_at=now() WHERE id=$1${department?"":" AND owner_id=$2"} RETURNING id`,department?[Number(followupDone[1])]:[Number(followupDone[1]),actor.id]);
-      return result.rowCount?send(res,200,{ok:true}):send(res,404,{error:"Follow-up not found."});
+      const client=await pool.connect();let completed;
+      try{await client.query("BEGIN");const existing=await client.query(`SELECT f.*,l.lead_code,l.attribution_expires_at FROM marketing_followups f JOIN marketing_leads l ON l.id=f.lead_id WHERE f.id=$1${department?"":" AND f.owner_id=$2"} FOR UPDATE OF f`,department?[Number(followupDone[1])]:[Number(followupDone[1]),actor.id]);if(!existing.rowCount){await client.query("ROLLBACK");return send(res,404,{error:"Follow-up not found."});}const followup=existing.rows[0];if(followup.state!=="Scheduled"){await client.query("ROLLBACK");return send(res,409,{error:"This follow-up has already been completed or cancelled."});}if(String(followup.note||'').trim().length<8){await client.query("ROLLBACK");return send(res,400,{error:"Document the outcome before completing this follow-up."});}const renewal=await client.query("SELECT setting_value FROM marketing_settings WHERE setting_key='attribution_renewal_days'");const days=Math.max(1,Math.min(365,Number(renewal.rows[0]?.setting_value??30)));completed=await client.query("UPDATE marketing_followups SET state='Completed',completed_at=now() WHERE id=$1 AND state='Scheduled' RETURNING id,lead_id,owner_id,note",[followup.id]);await client.query("UPDATE marketing_leads SET attribution_expires_at=GREATEST(COALESCE(attribution_expires_at,now()),now())+($2::int*interval '1 day'),updated_at=now() WHERE id=$1",[followup.lead_id,days]);await client.query("INSERT INTO marketing_lead_history(lead_id,actor_id,action,note) VALUES($1,$2,'attribution_renewed',$3)",[followup.lead_id,actor.id,`Documented ${followup.method} follow-up completed; attribution renewed ${days} days. ${followup.note}`]);await client.query("INSERT INTO marketing_audit_log(actor_id,action,entity_type,entity_id,details) VALUES($1,'attribution_renewed','lead',$2,$3::jsonb)",[actor.id,String(followup.lead_id),JSON.stringify({followupId:followup.id,days,note:followup.note})]);await client.query("COMMIT");}catch(error){await client.query("ROLLBACK");throw error;}finally{client.release();}
+      return send(res,200,{ok:true,followup:completed.rows[0]});
     }
     if (url.pathname === "/api/marketing/reports/daily" && req.method === "GET") {
       const result=await pool.query(`SELECT r.*,a.name AS "ownerName",(SELECT count(*) FROM marketing_leads l WHERE l.owner_id=r.owner_id AND l.created_at::date=r.report_date) AS "leadsRegistered" FROM marketing_daily_reports r JOIN accounts a ON a.id=r.owner_id WHERE true${department?"":" AND r.owner_id=$1"} ORDER BY report_date DESC LIMIT 100`,scopeArgs);
       return send(res,200,{reports:result.rows});
     }
+    if(req.method==="GET"&&url.pathname==="/api/marketing/reports/compliance"){
+      if(!department)return send(res,403,{error:"Team lead or management access is required to view missing reports."});
+      const end=url.searchParams.get('end')||reportDateInZone();const defaultStart=new Date(`${end}T00:00:00Z`);defaultStart.setUTCDate(defaultStart.getUTCDate()-29);const start=url.searchParams.get('start')||defaultStart.toISOString().slice(0,10);
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(start)||!/^\d{4}-\d{2}-\d{2}$/.test(end)||start>end)return send(res,400,{error:"Choose a valid report compliance date range."});
+      const days=await getMarketingSetting('working_days',[1,2,3,4,5]);const deadline=await getMarketingSetting('report_deadline','17:00');
+      const result=await pool.query(`WITH workdays AS (SELECT d::date AS report_date FROM generate_series($1::date,$2::date,interval '1 day') d WHERE extract(isodow FROM d)::int=ANY($3::int[])) SELECT a.id AS "ownerId",a.name AS "ownerName",w.report_date AS "reportDate",r.id AS "reportId",r.submitted_at AS "submittedAt",r.late_submitted AS "lateSubmitted",CASE WHEN r.id IS NULL THEN 'Missing' WHEN r.late_submitted THEN 'Late' ELSE 'Submitted' END AS state FROM accounts a CROSS JOIN workdays w LEFT JOIN marketing_daily_reports r ON r.owner_id=a.id AND r.report_date=w.report_date WHERE a.active=true AND a.account_type='marketer' ORDER BY w.report_date DESC,a.name`,[start,end,Array.isArray(days)?days:[1,2,3,4,5]]);
+      return send(res,200,{start,end,deadline,workingDays:days,entries:result.rows});
+    }
     if (url.pathname === "/api/marketing/reports/daily" && req.method === "POST") {
       const body=await readBody(req); const date=cleanText(body.reportDate,10)||reportDateInZone();
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return send(res,400,{error:"Choose a valid report date."});
+      const today=reportDateInZone();if(date>today)return send(res,400,{error:"Daily reports cannot be submitted for a future date."});
+      const workingDays=await getMarketingSetting('working_days',[1,2,3,4,5]);const day=new Date(`${date}T00:00:00Z`).getUTCDay()||7;
+      if(!Array.isArray(workingDays)||!workingDays.includes(day))return send(res,400,{error:"Daily reports are only required on configured working days."});
+      const deadline=String(await getMarketingSetting('report_deadline','17:00'));const lateSubmitted=date<today||(date===today&&reportTimeInZone()>deadline);
       const n=(key)=>Math.max(0,Math.min(100000,Math.floor(Number(body[key])||0)));
-      const previous=await pool.query("SELECT id,submitted_at,prospects_identified,outreach,emails,linkedin,responses,followups,meetings,interested,proposals,challenges,priorities FROM marketing_daily_reports WHERE owner_id=$1 AND report_date=$2",[actor.id,date]);
-      const result=await pool.query(`INSERT INTO marketing_daily_reports (owner_id,report_date,prospects_identified,outreach,emails,linkedin,responses,followups,meetings,interested,proposals,challenges,priorities) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) ON CONFLICT(owner_id,report_date) DO UPDATE SET prospects_identified=EXCLUDED.prospects_identified,outreach=EXCLUDED.outreach,emails=EXCLUDED.emails,linkedin=EXCLUDED.linkedin,responses=EXCLUDED.responses,followups=EXCLUDED.followups,meetings=EXCLUDED.meetings,interested=EXCLUDED.interested,proposals=EXCLUDED.proposals,challenges=EXCLUDED.challenges,priorities=EXCLUDED.priorities,updated_at=now() WHERE marketing_daily_reports.updated_at > now()-(SELECT (setting_value#>>'{}')::int FROM marketing_settings WHERE setting_key='report_correction_hours')*interval '1 hour' RETURNING *`,[actor.id,date,n("prospectsIdentified"),n("outreach"),n("emails"),n("linkedin"),n("responses"),n("followups"),n("meetings"),n("interested"),n("proposals"),cleanText(body.challenges,3000),cleanText(body.priorities,3000)]);
+      const previous=await pool.query("SELECT id,submitted_at,late_submitted,prospects_identified,outreach,emails,linkedin,responses,followups,meetings,interested,proposals,challenges,priorities FROM marketing_daily_reports WHERE owner_id=$1 AND report_date=$2",[actor.id,date]);
+      const result=await pool.query(`INSERT INTO marketing_daily_reports (owner_id,report_date,prospects_identified,outreach,emails,linkedin,responses,followups,meetings,interested,proposals,challenges,priorities,late_submitted) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) ON CONFLICT(owner_id,report_date) DO UPDATE SET prospects_identified=EXCLUDED.prospects_identified,outreach=EXCLUDED.outreach,emails=EXCLUDED.emails,linkedin=EXCLUDED.linkedin,responses=EXCLUDED.responses,followups=EXCLUDED.followups,meetings=EXCLUDED.meetings,interested=EXCLUDED.interested,proposals=EXCLUDED.proposals,challenges=EXCLUDED.challenges,priorities=EXCLUDED.priorities,late_submitted=marketing_daily_reports.late_submitted OR EXCLUDED.late_submitted,updated_at=now() WHERE marketing_daily_reports.updated_at > now()-(SELECT (setting_value#>>'{}')::int FROM marketing_settings WHERE setting_key='report_correction_hours')*interval '1 hour' RETURNING *`,[actor.id,date,n("prospectsIdentified"),n("outreach"),n("emails"),n("linkedin"),n("responses"),n("followups"),n("meetings"),n("interested"),n("proposals"),cleanText(body.challenges,3000),cleanText(body.priorities,3000),lateSubmitted]);
       if(!result.rowCount) return send(res,403,{error:"The daily report correction window has closed."});
       await pool.query("INSERT INTO marketing_audit_log(actor_id,action,entity_type,entity_id,details) VALUES($1,$2,'daily_report',$3,$4::jsonb)",[actor.id,previous.rows[0]?.submitted_at?"daily_report_updated":"daily_report_submitted",String(result.rows[0].id),JSON.stringify({reportDate:date,previous:previous.rows[0]||null,current:result.rows[0]})]);
       if(!previous.rows[0]?.submitted_at){const managers=await pool.query("SELECT id FROM accounts WHERE active=true AND account_type IN ('marketing_lead','admin','master_admin') AND id<>$1",[actor.id]);for(const manager of managers.rows)await pool.query("INSERT INTO marketing_notifications(recipient_id,kind,title,body,entity_type,entity_id) VALUES($1,'daily_report_submitted','Daily activity report submitted',$2,'daily_report',$3)",[manager.id,`${actor.name} submitted the ${date} activity report.`,String(result.rows[0].id)]);}
@@ -553,14 +699,17 @@ async function handler(req, res) {
       const defaultStart=new Date(`${end}T00:00:00Z`);defaultStart.setUTCDate(defaultStart.getUTCDate()-29);
       const start=url.searchParams.get("start")||defaultStart.toISOString().slice(0,10);
       if(!/^\d{4}-\d{2}-\d{2}$/.test(start)||!/^\d{4}-\d{2}-\d{2}$/.test(end)||start>end)return send(res,400,{error:"Choose a valid analytics date range."});
+      const workingDays=await getMarketingSetting('working_days',[1,2,3,4,5]);
       const [leadRows,activityRows,paymentRows,individualRows]=await Promise.all([
         pool.query("SELECT status,count(*)::int AS count FROM marketing_leads WHERE created_at::date BETWEEN $1 AND $2 GROUP BY status",[start,end]),
         pool.query("SELECT count(*)::int AS reports,COALESCE(sum(outreach),0)::int AS outreach,COALESCE(sum(responses),0)::int AS responses,COALESCE(sum(followups),0)::int AS followups,COALESCE(sum(meetings),0)::int AS meetings,COALESCE(sum(proposals),0)::int AS proposals FROM marketing_daily_reports WHERE report_date BETWEEN $1 AND $2",[start,end]),
         pool.query("SELECT count(DISTINCT p.lead_id)::int AS clients,COALESCE(sum(p.amount-p.vat),0)::numeric(14,2) AS revenue FROM marketing_client_payments p WHERE p.received_at::date BETWEEN $1 AND $2",[start,end]),
-        pool.query("WITH days AS (SELECT count(*)::int AS working_days FROM generate_series($1::date,$2::date,interval '1 day') d WHERE extract(isodow from d)<6), lead_stats AS (SELECT owner_id,count(*)::int AS leads,count(*) FILTER(WHERE status='Approved')::int AS approved,count(*) FILTER(WHERE status='Qualified')::int AS qualified,count(*) FILTER(WHERE status IN ('Proposal Sent','Negotiation'))::int AS proposals FROM marketing_leads WHERE created_at::date BETWEEN $1 AND $2 GROUP BY owner_id), activity AS (SELECT owner_id,count(*)::int AS reports,COALESCE(sum(outreach),0)::int AS outreach,COALESCE(sum(responses),0)::int AS responses,COALESCE(sum(followups),0)::int AS followups FROM marketing_daily_reports WHERE report_date BETWEEN $1 AND $2 GROUP BY owner_id), money AS (SELECT l.owner_id,count(DISTINCT p.lead_id)::int AS clients,COALESCE(sum(p.amount-p.vat),0)::numeric(14,2) AS revenue FROM marketing_client_payments p JOIN marketing_leads l ON l.id=p.lead_id WHERE p.received_at::date BETWEEN $1 AND $2 GROUP BY l.owner_id) SELECT a.id,a.name,COALESCE(l.leads,0)::int AS leads,COALESCE(l.approved,0)::int AS approved,COALESCE(l.qualified,0)::int AS qualified,COALESCE(l.proposals,0)::int AS proposals,COALESCE(x.outreach,0)::int AS outreach,COALESCE(x.responses,0)::int AS responses,COALESCE(x.followups,0)::int AS followups,COALESCE(x.reports,0)::int AS reports,d.working_days,CASE WHEN d.working_days=0 THEN 100 ELSE round(COALESCE(x.reports,0)*100.0/d.working_days,1) END AS reporting_compliance,COALESCE(m.clients,0)::int AS clients,COALESCE(m.revenue,0)::numeric(14,2) AS revenue FROM accounts a CROSS JOIN days d LEFT JOIN lead_stats l ON l.owner_id=a.id LEFT JOIN activity x ON x.owner_id=a.id LEFT JOIN money m ON m.owner_id=a.id WHERE a.active=true AND a.account_type='marketer' ORDER BY revenue DESC,leads DESC,a.name",[start,end]),
+        pool.query("WITH days AS (SELECT count(*)::int AS working_days FROM generate_series($1::date,$2::date,interval '1 day') d WHERE extract(isodow from d)::int=ANY($3::int[])), lead_stats AS (SELECT owner_id,count(*)::int AS leads,count(*) FILTER(WHERE status='Approved')::int AS approved,count(*) FILTER(WHERE status='Qualified')::int AS qualified,count(*) FILTER(WHERE status IN ('Proposal Sent','Negotiation'))::int AS proposals FROM marketing_leads WHERE created_at::date BETWEEN $1 AND $2 GROUP BY owner_id), activity AS (SELECT owner_id,count(*)::int AS reports,COALESCE(sum(outreach),0)::int AS outreach,COALESCE(sum(responses),0)::int AS responses,COALESCE(sum(followups),0)::int AS followups FROM marketing_daily_reports WHERE report_date BETWEEN $1 AND $2 GROUP BY owner_id), money AS (SELECT l.owner_id,count(DISTINCT p.lead_id)::int AS clients,COALESCE(sum(p.amount-p.vat),0)::numeric(14,2) AS revenue FROM marketing_client_payments p JOIN marketing_leads l ON l.id=p.lead_id WHERE p.received_at::date BETWEEN $1 AND $2 GROUP BY l.owner_id) SELECT a.id,a.name,COALESCE(l.leads,0)::int AS leads,COALESCE(l.approved,0)::int AS approved,COALESCE(l.qualified,0)::int AS qualified,COALESCE(l.proposals,0)::int AS proposals,COALESCE(x.outreach,0)::int AS outreach,COALESCE(x.responses,0)::int AS responses,COALESCE(x.followups,0)::int AS followups,COALESCE(x.reports,0)::int AS reports,d.working_days,CASE WHEN d.working_days=0 THEN 100 ELSE round(COALESCE(x.reports,0)*100.0/d.working_days,1) END AS reporting_compliance,COALESCE(m.clients,0)::int AS clients,COALESCE(m.revenue,0)::numeric(14,2) AS revenue FROM accounts a CROSS JOIN days d LEFT JOIN lead_stats l ON l.owner_id=a.id LEFT JOIN activity x ON x.owner_id=a.id LEFT JOIN money m ON m.owner_id=a.id WHERE a.active=true AND a.account_type='marketer' ORDER BY revenue DESC,leads DESC,a.name",[start,end,Array.isArray(workingDays)?workingDays:[1,2,3,4,5]]),
       ]);
+      const rangeDays=Math.floor((Date.parse(`${end}T00:00:00Z`)-Date.parse(`${start}T00:00:00Z`))/86400000)+1;const previousEndDate=new Date(`${start}T00:00:00Z`);previousEndDate.setUTCDate(previousEndDate.getUTCDate()-1);const previousEnd=previousEndDate.toISOString().slice(0,10);previousEndDate.setUTCDate(previousEndDate.getUTCDate()-rangeDays+1);const previousStart=previousEndDate.toISOString().slice(0,10);
+      const [priorLeads,priorPayments,priorActivity]=await Promise.all([pool.query("SELECT count(*)::int AS count FROM marketing_leads WHERE created_at::date BETWEEN $1 AND $2",[previousStart,previousEnd]),pool.query("SELECT count(DISTINCT lead_id)::int AS clients,COALESCE(sum(amount-vat),0)::numeric(14,2) AS revenue FROM marketing_client_payments WHERE received_at::date BETWEEN $1 AND $2",[previousStart,previousEnd]),pool.query("SELECT COALESCE(sum(outreach),0)::int AS outreach FROM marketing_daily_reports WHERE report_date BETWEEN $1 AND $2",[previousStart,previousEnd])]);
       const counts=Object.fromEntries(leadRows.rows.map(row=>[row.status,row.count]));const activity=activityRows.rows[0];const payments=paymentRows.rows[0];const totalLeads=(Object.values(counts) as number[]).reduce<number>((sum,value)=>sum+Number(value),0);const qualified=Number(counts.Qualified||0);const clients=Number(payments.clients||0);
-      return send(res,200,{start,end,summary:{leads:totalLeads,approved:Number(counts.Approved||0),contacted:Number(counts.Contacted||0),engaged:Number(counts.Engaged||0),qualified,proposals:Number(counts["Proposal Sent"]||0)+Number(counts.Negotiation||0),clients,revenue:Number(payments.revenue||0),conversionRate:totalLeads?Math.round(clients/totalLeads*1000)/10:0,activity,reportingCompliance:individualRows.rows.length?Math.round(individualRows.rows.reduce<number>((sum,row)=>sum+Number(row.reporting_compliance),0)/individualRows.rows.length*10)/10:0},individuals:individualRows.rows});
+      return send(res,200,{start,end,summary:{leads:totalLeads,approved:Number(counts.Approved||0),contacted:Number(counts.Contacted||0),engaged:Number(counts.Engaged||0),qualified,proposals:Number(counts["Proposal Sent"]||0)+Number(counts.Negotiation||0),clients,revenue:Number(payments.revenue||0),conversionRate:totalLeads?Math.round(clients/totalLeads*1000)/10:0,activity,reportingCompliance:individualRows.rows.length?Math.round(individualRows.rows.reduce<number>((sum,row)=>sum+Number(row.reporting_compliance),0)/individualRows.rows.length*10)/10:0},comparison:{start:previousStart,end:previousEnd,leads:Number(priorLeads.rows[0].count),clients:Number(priorPayments.rows[0].clients),revenue:Number(priorPayments.rows[0].revenue),outreach:Number(priorActivity.rows[0].outreach)},individuals:individualRows.rows});
     }
     if (req.method === "GET" && url.pathname === "/api/marketing/overview") {
       const leads=await pool.query(`SELECT status,count(*)::int AS count FROM marketing_leads WHERE true${scopeSql} GROUP BY status`,scopeArgs);
@@ -586,17 +735,26 @@ async function handler(req, res) {
     }
     const notificationRead=url.pathname.match(/^\/api\/marketing\/notifications\/(\d+)\/read$/);
     if(req.method==="PATCH"&&notificationRead){
-      const result=await pool.query("UPDATE marketing_notifications SET read_at=COALESCE(read_at,now()) WHERE id=$1 AND recipient_id=$2 RETURNING id",[Number(notificationRead[1]),actor.id]);
+      const body=await readBody(req);const read=body.read!==false;
+      const result=await pool.query("UPDATE marketing_notifications SET read_at=CASE WHEN $3 THEN COALESCE(read_at,now()) ELSE NULL END WHERE id=$1 AND recipient_id=$2 RETURNING id,read_at",[Number(notificationRead[1]),actor.id,read]);
       return result.rowCount?send(res,200,{ok:true}):send(res,404,{error:"Notification not found."});
     }
     if (url.pathname === "/api/marketing/commissions" && req.method === "GET") {
-      const result=await pool.query(`SELECT c.*,p.reference,p.amount AS "paymentAmount",p.vat,p.currency,p.received_at AS "receivedAt",l.lead_code,l.business_name,a.name AS "beneficiaryName" FROM marketing_commissions c JOIN marketing_client_payments p ON p.id=c.payment_id JOIN marketing_leads l ON l.id=p.lead_id JOIN accounts a ON a.id=c.beneficiary_id WHERE ${isAdministrator(actor)?"true":"c.beneficiary_id=$1"} ORDER BY c.created_at DESC LIMIT 200`,isAdministrator(actor)?[]:[actor.id]);
+      const result=await pool.query(`SELECT c.*,c.amount+COALESCE(adj.total,0) AS "adjustedAmount",COALESCE(adj.total,0) AS "adjustmentTotal",p.reference,p.amount AS "paymentAmount",p.vat,p.currency,p.received_at AS "receivedAt",l.lead_code,l.business_name,a.name AS "beneficiaryName",COALESCE(events.items,'[]'::json) AS events FROM marketing_commissions c JOIN marketing_client_payments p ON p.id=c.payment_id JOIN marketing_leads l ON l.id=p.lead_id JOIN accounts a ON a.id=c.beneficiary_id LEFT JOIN LATERAL (SELECT sum(amount_delta) AS total FROM marketing_commission_adjustments WHERE commission_id=c.id) adj ON true LEFT JOIN LATERAL (SELECT json_agg(json_build_object('action',e.action,'fromState',e.from_state,'toState',e.to_state,'note',e.note,'createdAt',e.created_at) ORDER BY e.created_at DESC) AS items FROM marketing_commission_events e WHERE e.commission_id=c.id) events ON true WHERE ${isAdministrator(actor)?"true":"c.beneficiary_id=$1"} ORDER BY c.created_at DESC LIMIT 200`,isAdministrator(actor)?[]:[actor.id]);
       return send(res,200,{commissions:result.rows});
     }
     if (url.pathname === "/api/marketing/payments" && req.method === "GET") {
       if(!isAdministrator(actor)) return send(res,403,{error:"Management access is required for payment records."});
       const result=await pool.query("SELECT p.*,l.lead_code,l.business_name,a.name AS \"recorderName\" FROM marketing_client_payments p JOIN marketing_leads l ON l.id=p.lead_id JOIN accounts a ON a.id=p.recorded_by ORDER BY received_at DESC LIMIT 200");
       return send(res,200,{payments:result.rows});
+    }
+    const paymentEdit=url.pathname.match(/^\/api\/marketing\/payments\/(\d+)$/);
+    if(req.method==="PATCH"&&paymentEdit){
+      if(!isAdministrator(actor))return send(res,403,{error:"Management access is required to correct payment records."});
+      const body=await readBody(req);const amount=Number(body.amount);const vat=Number(body.vat);const reference=cleanText(body.reference,120)||null;const currency=cleanText(body.currency,3).toUpperCase()||null;const receivedAt=body.receivedAt?new Date(body.receivedAt):null;
+      const correctionReason=cleanText(body.reason,1000);if(!Number.isFinite(amount)||amount<=0||!Number.isFinite(vat)||vat<0||vat>amount||(reference!==null&&reference.length<1)||(currency!==null&&!/^[A-Z]{3}$/.test(currency))||(receivedAt!==null&&Number.isNaN(receivedAt.getTime()))||correctionReason.length<8)return send(res,400,{error:"Enter valid payment details and a correction reason of at least 8 characters."});
+      const client=await pool.connect();let corrected;
+      try{await client.query("BEGIN");const existing=await client.query("SELECT p.*,l.business_name FROM marketing_client_payments p JOIN marketing_leads l ON l.id=p.lead_id WHERE p.id=$1 FOR UPDATE OF p",[Number(paymentEdit[1])]);if(!existing.rowCount){await client.query("ROLLBACK");return send(res,404,{error:"Payment record not found."});}const old=existing.rows[0];const commissions=await client.query("SELECT c.*,(SELECT COALESCE(sum(x.amount_delta),0) FROM marketing_commission_adjustments x WHERE x.commission_id=c.id) AS adjustment_total FROM marketing_commissions c WHERE c.payment_id=$1 FOR UPDATE",[old.id]);if(commissions.rows.some((commission)=>['Paid','Disputed','Reversed'].includes(commission.state))){await client.query("ROLLBACK");return send(res,409,{error:"This payment has paid, disputed, or reversed commissions. Correct the commission through its audited adjustment workflow first."});}const rates=await client.query("SELECT setting_key,setting_value FROM marketing_settings WHERE setting_key IN ('vat_treatment','commission_approval_required')");const settings=Object.fromEntries(rates.rows.map((row)=>[row.setting_key,row.setting_value]));const qualifying=old.vat_treatment==='include'?amount:amount-vat;const approvalRequired=settings.commission_approval_required!==false;const nextReference=reference||old.reference;const nextCurrency=currency||old.currency;const nextReceivedAt=receivedAt?.toISOString()||old.received_at;corrected=await client.query("UPDATE marketing_client_payments SET reference=COALESCE($2,reference),amount=$3,vat=$4,currency=COALESCE($5,currency),received_at=COALESCE($6,received_at),note=$7 WHERE id=$1 RETURNING *",[old.id,reference,amount,vat,currency,receivedAt?.toISOString()||null,cleanText(body.note,1000)]);for(const commission of commissions.rows){const expected=Math.round(qualifying*Number(commission.rate)*100)/100;const delta=Math.round((expected-(Number(commission.amount)+Number(commission.adjustment_total)))*100)/100;let state=commission.state;if(delta){await client.query("INSERT INTO marketing_commission_adjustments(commission_id,actor_id,amount_delta,reason) VALUES($1,$2,$3,$4)",[commission.id,actor.id,delta,`Payment correction ${old.reference} to ${nextReference}: ${correctionReason}`]);if(approvalRequired&&state==='Approved')state='Pending Approval';await client.query("UPDATE marketing_commissions SET state=$2,approved_by=CASE WHEN $2='Pending Approval' THEN NULL ELSE approved_by END,approved_at=CASE WHEN $2='Pending Approval' THEN NULL ELSE approved_at END WHERE id=$1",[commission.id,state]);await client.query("INSERT INTO marketing_commission_events(commission_id,actor_id,action,from_state,to_state,note) VALUES($1,$2,'payment_correction',$3,$4,$5)",[commission.id,actor.id,commission.state,state,`Adjusted by ${delta>=0?'+':''}${delta.toFixed(2)} after verified payment correction.`]);await client.query("INSERT INTO marketing_notifications(recipient_id,kind,title,body,entity_type,entity_id) VALUES($1,'commission_adjusted','Commission recalculated',$2,'commission',$3)",[commission.beneficiary_id,`The payment for ${old.business_name} was corrected; commission balance changed by ${delta>=0?'+':''}${delta.toFixed(2)}.`,String(commission.id)]);}}await client.query("INSERT INTO marketing_audit_log(actor_id,action,entity_type,entity_id,details) VALUES($1,'payment_modified','payment',$2,$3::jsonb)",[actor.id,String(old.id),JSON.stringify({previous:{reference:old.reference,amount:old.amount,vat:old.vat,currency:old.currency,receivedAt:old.received_at},current:{reference:nextReference,amount,vat,currency:nextCurrency,receivedAt:nextReceivedAt},reason:correctionReason})]);await client.query("COMMIT");}catch(error){await client.query("ROLLBACK");if(error.code==='23505')return send(res,409,{error:"That payment reference is already in use."});throw error;}finally{client.release();}return send(res,200,{payment:corrected.rows[0]});
     }
     if (url.pathname === "/api/marketing/payments" && req.method === "POST") {
       if(!isAdministrator(actor)) return send(res,403,{error:"Management access is required to verify client payments."});
@@ -607,13 +765,15 @@ async function handler(req, res) {
         await client.query("BEGIN");
         const {rows:leadRows}=await client.query("SELECT * FROM marketing_leads WHERE id=$1 FOR UPDATE",[leadId]); const lead=leadRows[0];
         if(!lead||!["Approved","Contacted","Engaged","Qualified","Proposal Sent","Negotiation","Won"].includes(lead.status)){await client.query("ROLLBACK");return send(res,400,{error:"Payment requires a verified active lead."});}
-        const {rows:paymentRows}=await client.query("INSERT INTO marketing_client_payments (lead_id,recorded_by,reference,amount,vat,currency,received_at,note) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *",[leadId,actor.id,reference,amount,vat,cleanText(body.currency,3).toUpperCase()||"NGN",receivedAt.toISOString(),cleanText(body.note,1000)]);
-        const payment=paymentRows[0]; const ratesResult=await client.query("SELECT setting_value FROM marketing_settings WHERE setting_key='commission_rates'"); const rates=ratesResult.rows[0]?.setting_value||{marketer:0.1,teamLead:0.02}; const qualifying=Number(amount)-Number(vat);
-        await client.query("INSERT INTO marketing_commissions(payment_id,beneficiary_id,rate,amount) VALUES($1,$2,$3,$4) ON CONFLICT(payment_id,beneficiary_id) DO NOTHING",[payment.id,lead.owner_id,Number(rates.marketer),Math.round(qualifying*Number(rates.marketer)*100)/100]);
+        const settings=await client.query("SELECT setting_key,setting_value FROM marketing_settings WHERE setting_key IN ('commission_rates','commission_approval_required','vat_treatment','notification_preferences')");const settingValues=Object.fromEntries(settings.rows.map((row)=>[row.setting_key,row.setting_value]));const rates=settingValues.commission_rates||{marketer:0.1,teamLead:0.02};const approvalRequired=settingValues.commission_approval_required!==false;const vatTreatment=settingValues.vat_treatment||'exclude';const qualifying=vatTreatment==='include'?Number(amount):Number(amount)-Number(vat);const commissionState=approvalRequired?'Pending Approval':'Approved';
+        const {rows:paymentRows}=await client.query("INSERT INTO marketing_client_payments (lead_id,recorded_by,reference,amount,vat,currency,received_at,note,vat_treatment) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *",[leadId,actor.id,reference,amount,vat,cleanText(body.currency,3).toUpperCase()||"NGN",receivedAt.toISOString(),cleanText(body.note,1000),vatTreatment]);
+        const payment=paymentRows[0];
+        const marketerCommission=await client.query("INSERT INTO marketing_commissions(payment_id,beneficiary_id,rate,amount,state,approved_by,approved_at) VALUES($1,$2,$3,$4,$5,CASE WHEN $5='Approved' THEN $6 END,CASE WHEN $5='Approved' THEN now() END) ON CONFLICT(payment_id,beneficiary_id) DO NOTHING RETURNING id,beneficiary_id,amount,state",[payment.id,lead.owner_id,Number(rates.marketer),Math.round(qualifying*Number(rates.marketer)*100)/100,commissionState,approvalRequired?null:actor.id]);
+        if(marketerCommission.rowCount){await client.query("INSERT INTO marketing_commission_events(commission_id,actor_id,action,to_state,note) VALUES($1,$2,'calculated',$3,$4)",[marketerCommission.rows[0].id,actor.id,commissionState,`Verified payment ${reference}; qualifying amount ${qualifying} ${payment.currency}.`]);}
         const leadOwner=await client.query("SELECT account_type FROM accounts WHERE id=$1",[lead.owner_id]);
         if(leadOwner.rows[0]?.account_type==="marketer"){
           const teamLead=await client.query("SELECT id FROM accounts WHERE active=true AND account_type='marketing_lead' ORDER BY created_at LIMIT 1");
-          if(teamLead.rows[0]) await client.query("INSERT INTO marketing_commissions(payment_id,beneficiary_id,rate,amount) VALUES($1,$2,$3,$4) ON CONFLICT(payment_id,beneficiary_id) DO NOTHING",[payment.id,teamLead.rows[0].id,Number(rates.teamLead),Math.round(qualifying*Number(rates.teamLead)*100)/100]);
+          if(teamLead.rows[0]){const leadCommission=await client.query("INSERT INTO marketing_commissions(payment_id,beneficiary_id,rate,amount,state,approved_by,approved_at) VALUES($1,$2,$3,$4,$5,CASE WHEN $5='Approved' THEN $6 END,CASE WHEN $5='Approved' THEN now() END) ON CONFLICT(payment_id,beneficiary_id) DO NOTHING RETURNING id,beneficiary_id,amount,state",[payment.id,teamLead.rows[0].id,Number(rates.teamLead),Math.round(qualifying*Number(rates.teamLead)*100)/100,commissionState,approvalRequired?null:actor.id]);if(leadCommission.rowCount)await client.query("INSERT INTO marketing_commission_events(commission_id,actor_id,action,to_state,note) VALUES($1,$2,'calculated',$3,$4)",[leadCommission.rows[0].id,actor.id,commissionState,`Team lead share for marketer-acquired payment ${reference}.`]);}
         }
         if(lead.status!=="Won"){
           await client.query("UPDATE marketing_leads SET status='Won',updated_at=now() WHERE id=$1",[leadId]);
@@ -621,34 +781,63 @@ async function handler(req, res) {
         }
         await client.query("INSERT INTO marketing_audit_log(actor_id,action,entity_type,entity_id,details) VALUES($1,'payment_verified','payment',$2,$3::jsonb)",[actor.id,String(payment.id),JSON.stringify({reference,leadId,amount,vat})]);
         await client.query("INSERT INTO marketing_notifications(recipient_id,kind,title,body,entity_type,entity_id) VALUES($1,'payment_verified','Client payment verified',$2,'lead',$3)",[lead.owner_id,`${lead.business_name}: ${payment.currency} ${payment.amount} received. Commission calculation is now available.`,String(leadId)]);
+        const beneficiaries=await client.query("SELECT id,beneficiary_id,amount,state,rate FROM marketing_commissions WHERE payment_id=$1",[payment.id]);for(const item of beneficiaries.rows){await client.query("INSERT INTO marketing_commission_events(commission_id,actor_id,action,to_state,note) VALUES($1,$2,'calculation_audit',$3,$4)",[item.id,actor.id,item.state,`Rate ${item.rate}; qualifying amount ${qualifying}; verified payment ${reference}.`]);await client.query("INSERT INTO marketing_audit_log(actor_id,action,entity_type,entity_id,details) VALUES($1,'commission_calculated','commission',$2,$3::jsonb)",[actor.id,String(item.id),JSON.stringify({paymentId:payment.id,reference,beneficiaryId:item.beneficiary_id,rate:item.rate,qualifyingAmount:qualifying,commissionAmount:item.amount,state:item.state})]);await client.query("INSERT INTO marketing_notifications(recipient_id,kind,title,body,entity_type,entity_id) VALUES($1,'commission_calculated','Commission calculated',$2,'commission',$3)",[item.beneficiary_id,`${lead.business_name}: ${payment.currency} ${item.amount} commission is ${item.state.toLowerCase()}.`,String(item.id)]);}
+        if(settingValues.notification_preferences?.financialUpdates!==false){const managers=await client.query("SELECT id FROM accounts WHERE active=true AND account_type IN ('admin','master_admin') AND id<>$1",[actor.id]);for(const manager of managers.rows){await client.query("INSERT INTO marketing_notifications(recipient_id,kind,title,body,entity_type,entity_id) VALUES($1,'payment_recorded','Client payment recorded',$2,'payment',$3)",[manager.id,`${lead.business_name}: ${payment.currency} ${payment.amount} received under reference ${reference}.`,String(payment.id)]);if(approvalRequired)for(const commission of beneficiaries.rows)await client.query("INSERT INTO marketing_notifications(recipient_id,kind,title,body,entity_type,entity_id) VALUES($1,'commission_awaiting_approval','Commission awaiting approval',$2,'commission',$3)",[manager.id,`${commission.beneficiary_id}: ${payment.currency} ${commission.amount} for ${lead.business_name}.`,String(commission.id)]);}}
         await client.query("COMMIT"); return send(res,201,{payment});
       }catch(error){await client.query("ROLLBACK");if(error.code==="23505")return send(res,409,{error:"That payment reference has already been recorded."});throw error;}finally{client.release();}
+    }
+    const commissionResolution=url.pathname.match(/^\/api\/marketing\/commissions\/(\d+)\/(dispute|resolve|reverse|adjust)$/);
+    if(commissionResolution&&req.method==="POST"){
+      const commissionId=Number(commissionResolution[1]);const action=commissionResolution[2];const body=await readBody(req);const note=cleanText(body.reason??body.note,1500);
+      if(note.length<8)return send(res,400,{error:"Add a reason of at least 8 characters so the financial decision is auditable."});
+      if(action==="dispute"){
+        const existing=await pool.query("SELECT id,beneficiary_id,state FROM marketing_commissions WHERE id=$1",[commissionId]);if(!existing.rowCount)return send(res,404,{error:"Commission not found."});
+        if(existing.rows[0].beneficiary_id!==actor.id&&!isAdministrator(actor))return send(res,403,{error:"Only the commission beneficiary can dispute this record."});
+        const updated=await pool.query("UPDATE marketing_commissions SET state='Disputed' WHERE id=$1 AND state IN ('Pending Approval','Approved') RETURNING beneficiary_id,state",[commissionId]);if(!updated.rowCount)return send(res,409,{error:"Only an unpaid commission awaiting approval or payment can be disputed."});
+        await pool.query("INSERT INTO marketing_commission_events(commission_id,actor_id,action,from_state,to_state,note) VALUES($1,$2,'disputed',$3,'Disputed',$4)",[commissionId,actor.id,existing.rows[0].state,note]);await pool.query("INSERT INTO marketing_audit_log(actor_id,action,entity_type,entity_id,details) VALUES($1,'commission_disputed','commission',$2,$3::jsonb)",[actor.id,String(commissionId),JSON.stringify({from:existing.rows[0].state,reason:note})]);const managers=await pool.query("SELECT id FROM accounts WHERE active=true AND account_type IN ('admin','master_admin')");for(const manager of managers.rows)await pool.query("INSERT INTO marketing_notifications(recipient_id,kind,title,body,entity_type,entity_id) VALUES($1,'commission_disputed','Commission dispute raised',$2,'commission',$3)",[manager.id,`Commission #${commissionId}: ${note}`,String(commissionId)]);return send(res,200,{ok:true,state:'Disputed'});
+      }
+      if(!isAdministrator(actor))return send(res,403,{error:"Management access is required to resolve or adjust commissions."});
+      if(action==="adjust"){
+        const delta=Number(body.amountDelta);if(!Number.isFinite(delta)||delta===0||Math.abs(delta)>100_000_000_000)return send(res,400,{error:"Enter a non-zero adjustment amount within the supported range."});
+        const client=await pool.connect();let adjusted;
+        try{await client.query("BEGIN");const current=await client.query("SELECT c.amount+COALESCE(sum(x.amount_delta),0) AS amount,c.state,c.beneficiary_id FROM marketing_commissions c LEFT JOIN marketing_commission_adjustments x ON x.commission_id=c.id WHERE c.id=$1 GROUP BY c.id",[commissionId]);if(!current.rowCount){await client.query("ROLLBACK");return send(res,404,{error:"Commission not found."});}if(Number(current.rows[0].amount)+delta<0){await client.query("ROLLBACK");return send(res,400,{error:"The adjustment cannot reduce the commission below zero."});}adjusted=await client.query("INSERT INTO marketing_commission_adjustments(commission_id,actor_id,amount_delta,reason) VALUES($1,$2,$3,$4) RETURNING id,amount_delta,created_at",[commissionId,actor.id,Math.round(delta*100)/100,note]);await client.query("INSERT INTO marketing_commission_events(commission_id,actor_id,action,from_state,to_state,note) VALUES($1,$2,'adjusted',$3,$3,$4)",[commissionId,actor.id,current.rows[0].state,`${delta>=0?'+':''}${delta.toFixed(2)}: ${note}`]);await client.query("INSERT INTO marketing_audit_log(actor_id,action,entity_type,entity_id,details) VALUES($1,'commission_adjusted','commission',$2,$3::jsonb)",[actor.id,String(commissionId),JSON.stringify({previousAmount:current.rows[0].amount,amountDelta:delta,reason:note})]);await client.query("INSERT INTO marketing_notifications(recipient_id,kind,title,body,entity_type,entity_id) VALUES($1,'commission_adjusted','Commission adjusted',$2,'commission',$3)",[current.rows[0].beneficiary_id,`Commission #${commissionId} was adjusted by ${delta>=0?'+':''}${delta.toFixed(2)}. ${note}`,String(commissionId)]);await client.query("COMMIT");}catch(error){await client.query("ROLLBACK");throw error;}finally{client.release();}return send(res,201,{adjustment:adjusted.rows[0]});
+      }
+      if(action==="reverse"){
+        const result=await pool.query("UPDATE marketing_commissions SET state='Reversed' WHERE id=$1 AND state IN ('Pending Approval','Approved','Disputed') RETURNING state,beneficiary_id",[commissionId]);if(!result.rowCount)return send(res,409,{error:"Paid commissions cannot be reversed. Record a reasoned adjustment for a paid record instead."});
+        await pool.query("INSERT INTO marketing_commission_events(commission_id,actor_id,action,from_state,to_state,note) VALUES($1,$2,'reversed',$3,'Reversed',$4)",[commissionId,actor.id,result.rows[0].state,note]);await pool.query("INSERT INTO marketing_audit_log(actor_id,action,entity_type,entity_id,details) VALUES($1,'commission_reversed','commission',$2,$3::jsonb)",[actor.id,String(commissionId),JSON.stringify({from:result.rows[0].state,reason:note})]);await pool.query("INSERT INTO marketing_notifications(recipient_id,kind,title,body,entity_type,entity_id) VALUES($1,'commission_reversed','Commission reversed',$2,'commission',$3)",[result.rows[0].beneficiary_id,`Commission #${commissionId} was reversed. ${note}`,String(commissionId)]);return send(res,200,{ok:true,state:'Reversed'});
+      }
+      const next=cleanText(body.state,40);if(!['Pending Approval','Approved','Reversed'].includes(next))return send(res,400,{error:"Choose pending approval, approved, or reversed as the dispute resolution."});
+      const result=await pool.query("UPDATE marketing_commissions SET state=$2,approved_by=CASE WHEN $2='Approved' THEN $3 ELSE approved_by END,approved_at=CASE WHEN $2='Approved' THEN now() ELSE approved_at END WHERE id=$1 AND state='Disputed' RETURNING state,beneficiary_id",[commissionId,next,actor.id]);if(!result.rowCount)return send(res,409,{error:"This commission is not currently disputed."});
+      await pool.query("INSERT INTO marketing_commission_events(commission_id,actor_id,action,from_state,to_state,note) VALUES($1,$2,'dispute_resolved','Disputed',$3,$4)",[commissionId,actor.id,next,note]);await pool.query("INSERT INTO marketing_audit_log(actor_id,action,entity_type,entity_id,details) VALUES($1,'commission_dispute_resolved','commission',$2,$3::jsonb)",[actor.id,String(commissionId),JSON.stringify({state:next,reason:note})]);await pool.query("INSERT INTO marketing_notifications(recipient_id,kind,title,body,entity_type,entity_id) VALUES($1,'commission_dispute_resolved','Commission dispute reviewed',$2,'commission',$3)",[result.rows[0].beneficiary_id,`Commission #${commissionId} dispute resolved as ${next.toLowerCase()}. ${note}`,String(commissionId)]);return send(res,200,{ok:true,state:next});
     }
     const commissionAction=url.pathname.match(/^\/api\/marketing\/commissions\/(\d+)\/(approve|mark-paid)$/);
     if(req.method==="POST"&&commissionAction){
       if(!isAdministrator(actor))return send(res,403,{error:"Management access is required for commission approval."});
       const [,_id,action]=commissionAction; const state=action==="approve"?"Approved":"Paid";
-      const updated=await pool.query(`UPDATE marketing_commissions SET state=$2,${action==="approve"?"approved_by=$3,approved_at=now()":"paid_by=$3,paid_at=now()"} WHERE id=$1 AND state=$4 RETURNING id`,[Number(_id),state,actor.id,action==="approve"?"Pending Approval":"Approved"]);
+      const updated=await pool.query(`UPDATE marketing_commissions SET state=$2,${action==="approve"?"approved_by=$3,approved_at=now()":"paid_by=$3,paid_at=now()"} WHERE id=$1 AND state=$4 RETURNING id,beneficiary_id`,[Number(_id),state,actor.id,action==="approve"?"Pending Approval":"Approved"]);
       if(!updated.rowCount)return send(res,400,{error:action==="approve"?"Commission is not awaiting approval.":"Approve the commission before marking it paid."});
-      await pool.query("INSERT INTO marketing_audit_log(actor_id,action,entity_type,entity_id) VALUES($1,$2,'commission',$3)",[actor.id,action,String(_id)]);
+      await pool.query("INSERT INTO marketing_commission_events(commission_id,actor_id,action,from_state,to_state) VALUES($1,$2,$3,$4,$5)",[Number(_id),actor.id,action,action==="approve"?"Pending Approval":"Approved",state]);await pool.query("INSERT INTO marketing_audit_log(actor_id,action,entity_type,entity_id) VALUES($1,$2,'commission',$3)",[actor.id,action,String(_id)]);await pool.query("INSERT INTO marketing_notifications(recipient_id,kind,title,body,entity_type,entity_id) VALUES($1,$2,$3,$4,'commission',$5)",[updated.rows[0].beneficiary_id,action==="approve"?'commission_approved':'commission_paid',action==="approve"?'Commission approved':'Commission paid',`Commission #${_id} has been marked ${state.toLowerCase()}.`,String(_id)]);
+      const notificationPreferences=await getMarketingSetting('notification_preferences',{financialUpdates:true});if(notificationPreferences?.financialUpdates!==false){const managers=await pool.query("SELECT id FROM accounts WHERE active=true AND account_type IN ('admin','master_admin') AND id<>$1",[actor.id]);for(const manager of managers.rows)await pool.query("INSERT INTO marketing_notifications(recipient_id,kind,title,body,entity_type,entity_id) VALUES($1,$2,$3,$4,'commission',$5)",[manager.id,action==="approve"?'commission_approval_recorded':'commission_payment_processed',action==="approve"?'Commission approval recorded':'Commission payment processed',`Commission #${_id} was marked ${state.toLowerCase()}.`,String(_id)]);}
       return send(res,200,{ok:true,state});
     }
     if(url.pathname==="/api/marketing/reports/weekly"&&req.method==="GET"){
       if(!department)return send(res,403,{error:"Team lead or management access is required."});
+      if(await getMarketingSetting('reporting_period','daily_and_weekly')==='daily')return send(res,200,{reports:[]});
       const result=await pool.query("SELECT w.*,a.name AS \"teamLeadName\" FROM marketing_weekly_reports w JOIN accounts a ON a.id=w.team_lead_id ORDER BY week_start DESC LIMIT 52");
       return send(res,200,{reports:result.rows});
     }
     if(url.pathname==="/api/marketing/reports/weekly"&&req.method==="POST"){
       if(actor.accountType!=="marketing_lead"&&!isAdministrator(actor))return send(res,403,{error:"Team lead access is required to submit the weekly report."});
+      if(await getMarketingSetting('reporting_period','daily_and_weekly')==='daily')return send(res,400,{error:"Weekly department reporting is disabled by the current management configuration."});
       const body=await readBody(req); const start=cleanText(body.weekStart,10); const end=cleanText(body.weekEnd,10);
       if(!/^\d{4}-\d{2}-\d{2}$/.test(start)||!/^\d{4}-\d{2}-\d{2}$/.test(end)||start>end)return send(res,400,{error:"Choose a valid reporting week."});
       const [leadSummary,activitySummary,revenueSummary,individualSummary]=await Promise.all([
         pool.query("SELECT status,count(*)::int AS count FROM marketing_leads WHERE created_at::date BETWEEN $1 AND $2 GROUP BY status",[start,end]),
         pool.query("SELECT COALESCE(sum(prospects_identified),0)::int AS prospects,COALESCE(sum(outreach),0)::int AS outreach,COALESCE(sum(responses),0)::int AS responses,COALESCE(sum(followups),0)::int AS followups,COALESCE(sum(meetings),0)::int AS meetings,COALESCE(sum(proposals),0)::int AS proposals FROM marketing_daily_reports WHERE report_date BETWEEN $1 AND $2",[start,end]),
-        pool.query("SELECT COALESCE(sum(amount-vat),0)::numeric(14,2) AS revenue FROM marketing_client_payments WHERE received_at::date BETWEEN $1 AND $2",[start,end]),
+        pool.query("SELECT count(DISTINCT lead_id)::int AS clients,COALESCE(sum(amount-vat),0)::numeric(14,2) AS revenue FROM marketing_client_payments WHERE received_at::date BETWEEN $1 AND $2",[start,end]),
         pool.query("WITH lead_stats AS (SELECT owner_id,count(*)::int AS leads FROM marketing_leads WHERE created_at::date BETWEEN $1 AND $2 GROUP BY owner_id), report_stats AS (SELECT owner_id,sum(outreach)::int AS outreach,sum(responses)::int AS responses FROM marketing_daily_reports WHERE report_date BETWEEN $1 AND $2 GROUP BY owner_id) SELECT a.id,a.name,COALESCE(l.leads,0)::int AS leads,COALESCE(r.outreach,0)::int AS outreach,COALESCE(r.responses,0)::int AS responses FROM accounts a LEFT JOIN lead_stats l ON l.owner_id=a.id LEFT JOIN report_stats r ON r.owner_id=a.id WHERE a.account_type='marketer' AND a.active=true ORDER BY a.name",[start,end]),
       ]);
-      const snapshot={statuses:leadSummary.rows,activity:activitySummary.rows[0],revenueExcludingVat:revenueSummary.rows[0].revenue,individuals:individualSummary.rows};
+      const snapshot={statuses:leadSummary.rows,activity:activitySummary.rows[0],clientsAcquired:Number(revenueSummary.rows[0].clients),revenueExcludingVat:revenueSummary.rows[0].revenue,individuals:individualSummary.rows};
       const result=await pool.query(`INSERT INTO marketing_weekly_reports(week_start,week_end,team_lead_id,observations,recommendations,priorities,snapshot,state,submitted_at) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,'Submitted',now()) ON CONFLICT(week_start,team_lead_id) DO UPDATE SET observations=EXCLUDED.observations,recommendations=EXCLUDED.recommendations,priorities=EXCLUDED.priorities,snapshot=EXCLUDED.snapshot,state='Submitted',submitted_at=now() WHERE marketing_weekly_reports.state IN ('Draft','Revision Requested','Rejected') RETURNING *`,[start,end,actor.id,cleanText(body.observations,3000),cleanText(body.recommendations,3000),cleanText(body.priorities,3000),JSON.stringify(snapshot)]);
       if(!result.rowCount)return send(res,409,{error:"This weekly report is already submitted and locked."});
       await pool.query("INSERT INTO marketing_audit_log(actor_id,action,entity_type,entity_id,details) VALUES($1,'weekly_report_submitted','weekly_report',$2,$3::jsonb)",[actor.id,String(result.rows[0].id),JSON.stringify({weekStart:start,weekEnd:end,snapshot})]);
@@ -674,11 +863,17 @@ async function handler(req, res) {
     }
     if(url.pathname==="/api/marketing/settings"&&req.method==="PATCH"){
       if(!isAdministrator(actor))return send(res,403,{error:"Management access is required for marketing configuration."});
-      const body=await readBody(req); const marketer=Number(body.marketerRate); const teamLead=Number(body.teamLeadRate); const hours=Number(body.reportCorrectionHours);
+      const body=await readBody(req);const marketer=Number(body.marketerRate);const teamLead=Number(body.teamLeadRate);const hours=Number(body.reportCorrectionHours);const deadline=cleanText(body.reportDeadline,5);const weeklyDeadline=cleanText(body.weeklyReportDeadline,5);const workingDays=Array.isArray(body.workingDays)?[...new Set(body.workingDays.map(Number))]:[];const attributionDays=Number(body.attributionValidityDays);const renewalDays=Number(body.attributionRenewalDays);const reportingPeriod=cleanText(body.reportingPeriod,32);const vatTreatment=cleanText(body.vatTreatment,16);const notificationPreferences=body.notificationPreferences;
       if(!Number.isFinite(marketer)||marketer<0||marketer>0.5||!Number.isFinite(teamLead)||teamLead<0||teamLead>0.25||!Number.isInteger(hours)||hours<1||hours>168)return send(res,400,{error:"Use marketer commission 0–50%, team lead commission 0–25%, and a report correction window of 1–168 hours."});
-      await pool.query("INSERT INTO marketing_settings(setting_key,setting_value,updated_by,updated_at) VALUES('commission_rates',$1::jsonb,$2,now()) ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_by=EXCLUDED.updated_by,updated_at=now()",[JSON.stringify({marketer,teamLead}),actor.id]);
-      await pool.query("INSERT INTO marketing_settings(setting_key,setting_value,updated_by,updated_at) VALUES('report_correction_hours',$1::jsonb,$2,now()) ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_by=EXCLUDED.updated_by,updated_at=now()",[JSON.stringify(hours),actor.id]);
-      await pool.query("INSERT INTO marketing_audit_log(actor_id,action,entity_type,entity_id,details) VALUES($1,'settings_updated','settings','marketing',$2::jsonb)",[actor.id,JSON.stringify({marketer,teamLead,hours})]);
+      if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(deadline)||!workingDays.length||workingDays.some((day)=>!Number.isInteger(day)||day<1||day>7))return send(res,400,{error:"Set a valid reporting deadline and choose at least one working day."});
+      if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(weeklyDeadline))return send(res,400,{error:"Set a valid weekly reporting deadline."});
+      if(!Number.isInteger(attributionDays)||attributionDays<1||attributionDays>3650||!Number.isInteger(renewalDays)||renewalDays<1||renewalDays>365)return send(res,400,{error:"Attribution validity must be 1–3650 days and renewal extensions 1–365 days."});
+      if(!['daily','daily_and_weekly'].includes(reportingPeriod)||!['exclude','include'].includes(vatTreatment)||typeof body.leadApprovalRequired!=='boolean'||typeof body.commissionApprovalRequired!=='boolean')return send(res,400,{error:"Choose a supported reporting period, VAT rule, and approval workflow."});
+      if(!notificationPreferences||['reportReminders','followupReminders','weeklyReportReminders','financialUpdates','performanceAlerts'].some((key)=>typeof notificationPreferences[key]!=='boolean'))return send(res,400,{error:"Choose valid in-platform notification preferences."});
+      const values={commission_rates:{marketer,teamLead},report_correction_hours:hours,report_deadline:deadline,weekly_report_deadline:weeklyDeadline,working_days:workingDays,reporting_period:reportingPeriod,attribution_validity_days:attributionDays,attribution_renewal_days:renewalDays,lead_approval_required:body.leadApprovalRequired,vat_treatment:vatTreatment,commission_approval_required:body.commissionApprovalRequired,notification_preferences:{inApp:true,reportReminders:notificationPreferences.reportReminders,followupReminders:notificationPreferences.followupReminders,weeklyReportReminders:notificationPreferences.weeklyReportReminders,financialUpdates:notificationPreferences.financialUpdates,performanceAlerts:notificationPreferences.performanceAlerts,email:false}};
+      const previous=await pool.query("SELECT setting_key,setting_value FROM marketing_settings WHERE setting_key=ANY($1::text[])",[Object.keys(values)]);const oldValues=Object.fromEntries(previous.rows.map((row)=>[row.setting_key,row.setting_value]));
+      for(const [key,value] of Object.entries(values))await pool.query("INSERT INTO marketing_settings(setting_key,setting_value,updated_by,updated_at) VALUES($1,$2::jsonb,$3,now()) ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_by=EXCLUDED.updated_by,updated_at=now()",[key,JSON.stringify(value),actor.id]);
+      await pool.query("INSERT INTO marketing_audit_log(actor_id,action,entity_type,entity_id,details) VALUES($1,'settings_updated','settings','marketing',$2::jsonb)",[actor.id,JSON.stringify({previous:oldValues,current:values})]);
       return send(res,200,{ok:true});
     }
     if(url.pathname==="/api/marketing/targets"&&req.method==="GET"){
@@ -694,8 +889,16 @@ async function handler(req, res) {
       const status=isAdministrator(actor)?"Approved":"Pending Approval";
       const result=await pool.query("INSERT INTO marketing_targets(period,starts_on,ends_on,metric,target_value,account_id,created_by,approval_status,reviewed_by,reviewed_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,CASE WHEN $8='Approved' THEN $7 END,CASE WHEN $8='Approved' THEN now() END) RETURNING *",[period,start,end,metric,value,accountId,actor.id,status]);
       await pool.query("INSERT INTO marketing_audit_log(actor_id,action,entity_type,entity_id,details) VALUES($1,$2,'target',$3,$4::jsonb)",[actor.id,isAdministrator(actor)?"target_created":"target_proposed",String(result.rows[0].id),JSON.stringify(result.rows[0])]);
-      if(!isAdministrator(actor)){const managers=await pool.query("SELECT id FROM accounts WHERE active=true AND account_type IN ('admin','master_admin')");for(const manager of managers.rows)await pool.query("INSERT INTO marketing_notifications(recipient_id,kind,title,body,entity_type,entity_id) VALUES($1,'target_pending_approval','Performance target needs approval',$2,'target',$3)",[manager.id,`${actor.name} proposed a ${period} target for ${metric}.`,String(result.rows[0].id)]);}
+      if(!isAdministrator(actor)){const managers=await pool.query("SELECT id FROM accounts WHERE active=true AND account_type IN ('admin','master_admin')");for(const manager of managers.rows)await pool.query("INSERT INTO marketing_notifications(recipient_id,kind,title,body,entity_type,entity_id) VALUES($1,'target_pending_approval','Performance target needs approval',$2,'target',$3)",[manager.id,`${actor.name} proposed a ${period} target for ${metric}.`,String(result.rows[0].id)]);}else{const recipients=await pool.query("SELECT id FROM accounts WHERE active=true AND account_type IN ('marketing_lead','marketer') AND ($1::text IS NULL OR id=$1 OR account_type='marketing_lead')",[accountId]);for(const recipient of recipients.rows)await pool.query("INSERT INTO marketing_notifications(recipient_id,kind,title,body,entity_type,entity_id) VALUES($1,'target_created','New departmental target',$2,'target',$3)",[recipient.id,`${actor.name} set a ${period} ${metric} target (${value}) for ${accountId||'the department'}.`,String(result.rows[0].id)]);}
       return send(res,201,{target:result.rows[0]});
+    }
+    const targetUpdate=url.pathname.match(/^\/api\/marketing\/targets\/(\d+)$/);
+    if(req.method==="PATCH"&&targetUpdate){
+      if(!isAdministrator(actor))return send(res,403,{error:"Management access is required to modify performance targets."});
+      const body=await readBody(req);const value=Number(body.targetValue);const reason=cleanText(body.reason,1000);
+      if(!Number.isInteger(value)||value<0||reason.length<8)return send(res,400,{error:"Enter a non-negative target and a reason of at least 8 characters."});
+      const client=await pool.connect();let result;
+      try{await client.query("BEGIN");const previous=await client.query("SELECT target_value,approval_status,created_by FROM marketing_targets WHERE id=$1 FOR UPDATE",[Number(targetUpdate[1])]);if(!previous.rowCount){await client.query("ROLLBACK");return send(res,404,{error:"Performance target not found."});}if(previous.rows[0].approval_status!=='Approved'){await client.query("ROLLBACK");return send(res,409,{error:"Only approved targets can be modified. Review pending proposals first."});}result=await client.query("UPDATE marketing_targets SET target_value=$2,reviewed_by=$3,reviewed_at=now(),review_note=$4 WHERE id=$1 RETURNING *",[Number(targetUpdate[1]),value,actor.id,reason]);await client.query("INSERT INTO marketing_audit_log(actor_id,action,entity_type,entity_id,details) VALUES($1,'target_modified','target',$2,$3::jsonb)",[actor.id,String(targetUpdate[1]),JSON.stringify({previousValue:previous.rows[0].target_value,newValue:value,reason})]);await client.query("INSERT INTO marketing_notifications(recipient_id,kind,title,body,entity_type,entity_id) VALUES($1,'target_modified','Performance target updated',$2,'target',$3)",[previous.rows[0].created_by,`Management changed an approved target from ${previous.rows[0].target_value} to ${value}. ${reason}`,String(targetUpdate[1])]);await client.query("COMMIT");}catch(error){await client.query("ROLLBACK");throw error;}finally{client.release();}return send(res,200,{target:result.rows[0]});
     }
     const targetReview=url.pathname.match(/^\/api\/marketing\/targets\/(\d+)\/review$/);
     if(req.method==="POST"&&targetReview){
@@ -1168,12 +1371,13 @@ async function handler(req, res) {
     const current = await currentSession(req);
     if (!current || current.account.accountType !== "staff")
       return send(res, 401, { error: "A staff session is required for attendance." });
-    if (req.method === "GET") return send(res, 200, { attendance: await store.getAttendance(current.account.id) });
+    if (req.method === "GET") return send(res, 200, { attendance: await store.getAttendance(current.account.id, reportDateInZone()) });
     if (req.method === "POST") {
       const body = await readBody(req);
       if (!["clock_in", "clock_out"].includes(body.action))
         return send(res, 400, { error: "Choose clock in or clock out." });
-      return send(res, 200, { attendance: await store.recordAttendance(current.account.id, body.action) });
+      const result = await store.recordAttendance(current.account.id, body.action, reportDateInZone());
+      return result.error ? send(res, 409, { error: result.error }) : send(res, 200, { attendance: result.attendance });
     }
   }
 
@@ -1649,8 +1853,17 @@ async function handler(req, res) {
     const current = await currentSession(req);
     if (!current || current.account.accountType !== "master_admin")
       return send(res, 403, { error: "Master administrator access is required." });
-    const staff = await store.listOnlineStaff();
+    const staff = await store.listOnlineStaff(reportDateInZone());
     return send(res, 200, { staff, count: staff.length, activeWindowSeconds: 360 });
+  }
+
+  const staffAttendanceMatch = url.pathname.match(/^\/api\/admin\/staff\/([^/]+)\/attendance$/);
+  if (req.method === "GET" && staffAttendanceMatch) {
+    const current = await currentSession(req);
+    if (!current || !isAdministrator(current.account))
+      return send(res, 403, { error: "Administrator access is required." });
+    const accountId = decodeURIComponent(staffAttendanceMatch[1]);
+    return send(res, 200, { history: await store.getAttendanceHistory(accountId, 180) }, { "cache-control": "no-store" });
   }
 
   return send(res, 404, { error: "Not found." });

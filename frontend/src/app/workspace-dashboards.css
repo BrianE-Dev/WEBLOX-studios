@@ -111,6 +111,7 @@
 .marketing-dashboard section.rounded-2xl h2 { color: var(--workspace-ink); }
 .marketing-dashboard section.rounded-2xl p { color: var(--workspace-muted); }
 .marketing-dashboard .text-zinc-100, .marketing-dashboard .text-white { color: var(--workspace-ink); }
+.marketing-dashboard .text-zinc-200 { color: var(--workspace-ink); }
 .marketing-dashboard .text-zinc-300, .marketing-dashboard .text-zinc-400 { color: #655d70; }
 .marketing-dashboard .text-zinc-500 { color: #777181; }
 .marketing-dashboard .text-violet-200, .marketing-dashboard .text-violet-300 { color: var(--workspace-brand); }
@@ -190,6 +191,11 @@ html[data-theme="dark"] .dash-hero h1, html[data-theme="dark"] .admin-card h2, h
 html[data-theme="dark"] .marketing-dashboard { color: var(--workspace-ink); background: var(--workspace-canvas); }
 html[data-theme="dark"] .marketing-dashboard>header, html[data-theme="dark"] .marketing-dashboard aside nav, html[data-theme="dark"] .marketing-dashboard article.rounded-2xl, html[data-theme="dark"] .marketing-dashboard section.rounded-2xl { color: var(--workspace-ink); background: var(--workspace-surface); border-color: var(--workspace-border); }
 html[data-theme="dark"] .marketing-dashboard .text-zinc-100, html[data-theme="dark"] .marketing-dashboard .text-white { color: var(--workspace-ink); }
+html[data-theme="dark"] .marketing-dashboard .text-zinc-200 { color: #e5deed; }
+html[data-theme="dark"] .marketing-dashboard .text-zinc-300 { color: #d0c8da; }
+html[data-theme="dark"] .marketing-dashboard .text-zinc-400 { color: #b7aec3; }
+html[data-theme="dark"] .marketing-dashboard .text-zinc-500 { color: #a49bad; }
+html[data-theme="dark"] .marketing-dashboard .text-zinc-600 { color: #91899b; }
 html[data-theme="dark"] .marketing-dashboard input, html[data-theme="dark"] .marketing-dashboard select, html[data-theme="dark"] .marketing-dashboard textarea { color: var(--workspace-ink); background: #17131d; border-color: var(--workspace-border); }
 html[data-theme="dark"] .people-mode-switch button.active { background: var(--workspace-brand-soft); }
 
