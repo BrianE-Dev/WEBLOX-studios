@@ -30,18 +30,18 @@ export default function LeadDetailPage({ id, embedded = false }: { id: string; e
   }, [id]);
 
   const Wrapper = embedded ? 'div' : 'main';
-  return <Wrapper className={embedded ? 'text-zinc-100' : 'min-h-screen bg-[#0c0c11] px-4 py-8 text-zinc-100 sm:px-8'}>
+  return <Wrapper className={`marketing-lead-detail ${embedded ? '' : 'min-h-screen px-4 py-8 sm:px-8'}`}>
     <div className={embedded ? 'max-w-5xl' : 'mx-auto max-w-5xl'}>
-      <a href="/marketing?tab=My%20Leads" className="text-sm text-violet-300 hover:text-violet-200">&lt;- Back to leads</a>
+      <a href="/marketing?tab=My%20Leads" className="marketing-detail-back">&larr; Back to leads</a>
       {!data && !error && <p className="mt-8 text-sm text-zinc-400">Loading lead record...</p>}
       {error && <div role="alert" className="mt-6 rounded-xl border border-rose-400/20 bg-rose-400/10 p-4 text-sm text-rose-200">{error}</div>}
       {data && <>
-        <header className="mt-6 rounded-2xl border border-white/10 bg-white/[.035] p-5 sm:p-7">
+        <header className="marketing-detail-hero mt-6 rounded-2xl p-5 sm:p-7">
           <div className="flex flex-wrap items-start justify-between gap-4">
-            <div><p className="text-xs font-semibold uppercase tracking-[.16em] text-violet-300">Lead record · {data.lead.lead_code}</p><h1 className="mt-2 text-3xl font-bold">{data.lead.business_name}</h1><p className="mt-2 text-sm text-zinc-400">{data.lead.service || 'Service not specified'}{data.lead.ownerName ? ` · Owned by ${data.lead.ownerName}` : ''}</p></div>
-            <span className="rounded-full bg-violet-400/10 px-3 py-1.5 text-sm text-violet-200">{data.lead.status}</span>
+            <div><p className="marketing-detail-kicker">Lead record · {data.lead.lead_code}</p><h1 className="mt-2 text-3xl font-bold">{data.lead.business_name}</h1><p className="marketing-detail-muted mt-2 text-sm">{data.lead.service || 'Service not specified'}{data.lead.ownerName ? ` · Owned by ${data.lead.ownerName}` : ''}</p></div>
+            <span className="marketing-detail-status">{data.lead.status}</span>
           </div>
-          {data.lead.review_note && <p className="mt-5 rounded-xl bg-white/[.03] p-3 text-sm text-zinc-300">Review note: {data.lead.review_note}</p>}
+          {data.lead.review_note && <p className="marketing-detail-review mt-5 rounded-xl p-3 text-sm">Review note: {data.lead.review_note}</p>}
         </header>
 
         <div className="marketing-detail-grid mt-5 grid items-start gap-5 md:grid-cols-2">
@@ -49,7 +49,7 @@ export default function LeadDetailPage({ id, embedded = false }: { id: string; e
             <Detail label="Contact" value={data.lead.contact_name}/><Detail label="Email" value={data.lead.email}/><Detail label="Phone" value={data.lead.phone}/>
             <Detail label="Website" value={data.lead.website}/><Detail label="Social profile" value={data.lead.social_url}/><Detail label="Location" value={[data.lead.location, data.lead.country].filter(Boolean).join(', ')}/><Detail label="Opportunity" value={data.lead.opportunity}/>
             <Detail label="Estimated value" value={data.lead.estimated_value}/><Detail label="Source" value={data.lead.source}/><Detail label="Created" value={dateTime(data.lead.created_at)}/>
-            {data.lead.notes && <p className="marketing-detail-notes mt-4 max-h-64 overflow-y-auto whitespace-pre-wrap break-words text-sm text-zinc-300">{data.lead.notes}</p>}
+            {data.lead.notes && <p className="marketing-detail-notes mt-4 max-h-64 overflow-y-auto whitespace-pre-wrap break-words text-sm">{data.lead.notes}</p>}
           </DetailSection>
           <DetailSection title="Evidence">
             {data.evidence.length ? <div className="marketing-detail-list max-h-72 overflow-y-auto overscroll-contain pr-2">{data.evidence.map(file => <a key={file.id} href={`/api/marketing/leads/${data.lead.id}/evidence/${file.id}`} className="flex items-center justify-between gap-3 border-b border-white/10 py-3 text-sm text-violet-200 last:border-0 hover:text-violet-100"><span className="break-all">{file.fileName}</span><span className="shrink-0 text-xs text-zinc-500">{(file.byteSize / 1024).toFixed(0)} KB</span></a>)}</div> : <Empty>No evidence attached.</Empty>}
