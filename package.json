@@ -3,24 +3,14 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
+  "workspaces": ["frontend", "backend"],
   "scripts": {
-    "dev": "vite",
-    "server": "node server/index.js",
-    "admin:bootstrap": "node server/bootstrap-admin.js",
-    "build": "vite build",
-    "preview": "vite preview"
-  },
-  "dependencies": {
-    "@resvg/resvg-js": "^2.6.2",
-    "@vitejs/plugin-react": "latest",
-    "dotenv": "^18.0.3",
-    "lucide-react": "^1.48.0",
-    "pg": "^8.23.0",
-    "react": "latest",
-    "react-dom": "latest",
-    "react-router-dom": "latest",
-    "tailwindcss": "latest",
-    "three": "^0.186.1",
-    "vite": "latest"
+    "dev": "npm run dev --workspace @weblox/frontend",
+    "server": "npm run server --workspace @weblox/backend",
+    "admin:bootstrap": "npm run admin:bootstrap --workspace @weblox/backend --",
+    "build": "npm run build --workspace @weblox/frontend",
+    "typecheck": "npm run typecheck --workspace @weblox/frontend && npm run typecheck --workspace @weblox/backend",
+    "start": "npm run start --workspace @weblox/frontend",
+    "preview": "npm run start --workspace @weblox/frontend"
   }
 }

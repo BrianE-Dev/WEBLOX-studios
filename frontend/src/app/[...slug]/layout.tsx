@@ -1,0 +1,26 @@
+import '../../legacy/dashboard-sidebar.css'
+import '../../legacy/intern-portal.css'
+import '../../legacy/internship-page.css'
+import '../../legacy/internship-process.css'
+import '../../legacy/loading-skeleton.css'
+import '../../legacy/master-admin.css'
+import '../../legacy/master-online.css'
+import '../../legacy/portfolio-presentation.css'
+import '../../legacy/portfolio-theme.css'
+import '../../legacy/portfolio.css'
+import '../../legacy/sign-in.css'
+import '../../legacy/staff-admin.css'
+import '../../legacy/staff-dashboard.css'
+import '../../legacy/staff-portfolio.css'
+import '../../legacy/staff-sign-in.css'
+import '../../legacy/styles.css'
+import '../../legacy/theme-settings.css'
+import '../../legacy/components/theme-aware-logo.css'
+import '../../legacy/components/home/HeroProductScene.css'
+import '../../legacy/components/home/HomePage.css'
+import '../../legacy/components/marketing/MarketingPage.css'
+import '../workspace-dashboards.css'
+
+export default function CompatibilityLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return children;
+}

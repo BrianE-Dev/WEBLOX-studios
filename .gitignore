@@ -1,5 +1,8 @@
 node_modules/
 dist/
+.next/
+frontend/.next/
+*.tsbuildinfo
 .env
 .env.*
 !.env.example

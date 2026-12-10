@@ -1,15 +1,15 @@
-﻿# WEBLOX Studios: Current Site Status
+# webloxel: Current Site Status
 
-**Review date:** 2026-09-28  
+**Review date:** 2026-12-03
 **Scope:** What is present in this repository's current frontend and API implementation. This is a code-based feature inventory; it does not certify that a live production deployment is configured or that every workflow has been manually exercised.
 
 ## What the site currently does
 
-WEBLOX Studios is a public company website with a React-based staff and intern workspace. The React frontend uses Vite and React Router, with a Node.js HTTP API and PostgreSQL database for persistent application data.
+webloxel is a public company website with a React-based staff and intern workspace. The frontend migration to Next.js, TypeScript, and Tailwind is in progress. Existing screens are temporarily mounted from `frontend/src/legacy/`; the API and PostgreSQL migrations are separated under `backend/`.
 
 ### Public website
 
-- The homepage presents WEBLOX Studios, its services, product/venture focus, process, and company information.
+- The homepage presents webloxel, its services, product/venture focus, process, and company information.
 - Public routes exist for ventures, services, the studio, careers, insights, contact, and the internship program. **Studio, Insights, and Careers are unfinished and should be treated as placeholders until the workflow below is completed.**
 - Visitors can submit project enquiries through the homepage form. The API validates required information and stores submissions in PostgreSQL.
 - Prospective interns can submit an application with personal/program details and a CV or résumé attachment. The API accepts PDF, DOC, and DOCX files up to 5 MB and stores applications for administrator review.
@@ -33,7 +33,13 @@ WEBLOX Studios is a public company website with a React-based staff and intern w
 - Authorized administrators can review internship submissions and download applicant résumés.
 - Administrators can preview weekly attendance/check-in summaries and send announcements or reports to selected workspace recipients.
 - A scheduled task in the running API checks for the weekly report trigger (Friday, 6:30 PM in the configured report timezone, defaulting to Africa/Lagos) and avoids duplicate reports for the same date.
-- PostgreSQL migrations manage application tables and schema changes. The Vercel configuration provides SPA route rewrites and proxies API requests to the configured API service.
+- PostgreSQL migrations manage application tables and schema changes. The Next.js App Router handles the converted frontend routes, and Vercel proxies `/api/*` requests to the configured API service.
+
+### Migration progress
+
+- Native Next.js and Tailwind pages: home, services, ventures, Signarol, studio, insights, careers, contact, internship, internship application, intern sign-in, and staff sign-in.
+- Transitional React Router screens: staff dashboard, staff administration, master administration, intern portal, public portfolio, and portfolio builder. They remain under `frontend/src/legacy/` with their previous CSS while they are ported.
+- The Vite entry point has been removed. `/api` requests use a local Next.js rewrite in development and the Vercel proxy in production.
 
 ## What has not been implemented (or is not evidenced here)
 
@@ -52,7 +58,7 @@ The routes `/studio`, `/insights`, and `/careers` are wired into the public site
 
 ### Shared workflow
 
-1. **Set the page goal and audience.** Write one sentence describing who the page serves and the next action a visitor should take. Align tone and claims with WEBLOX's actual services and programs.
+1. **Set the page goal and audience.** Write one sentence describing who the page serves and the next action a visitor should take. Align tone and claims with webloxel's actual services and programs.
 2. **Gather approved content.** Collect real descriptions, people, metrics, images, article material, job openings, eligibility requirements, and contact details. Mark unknown facts as content needed; do not invent proof points, roles, or commitments.
 3. **Plan the content structure.** Define the page sections, primary call to action, supporting links, and empty states before implementation. Check that every CTA has a valid destination or working action.
 4. **Design against the existing site.** Follow the current typography, spacing, color, logo, theme, and shared header/footer patterns. Provide light and dark theme treatment and mobile layouts.
@@ -63,7 +69,7 @@ The routes `/studio`, `/insights`, and `/careers` are wired into the public site
 
 ### Studio (`/studio`)
 
-**Purpose to define:** Explain who WEBLOX Studios is, how the studio works, and why a founder or organization should work with it.
+**Purpose to define:** Explain who webloxel is, how the studio works, and why a founder or organization should work with it.
 
 **Work to complete:**
 
@@ -74,7 +80,7 @@ The routes `/studio`, `/insights`, and `/careers` are wired into the public site
 - Source approved portraits, workspace/product imagery, and any partner/client marks; confirm usage rights and add meaningful alt text.
 - Implement responsive sections, theme-aware imagery/logos, and working links to Services, Ventures, and the project enquiry/contact path.
 
-**Completion check:** A first-time visitor can describe what WEBLOX does, how to engage, and what to do next without relying on unsupported claims.
+**Completion check:** A first-time visitor can describe what webloxel does, how to engage, and what to do next without relying on unsupported claims.
 
 ### Insights (`/insights`)
 
@@ -113,4 +119,4 @@ For each page, record: **Owner**, **content approver**, **content gathered**, **
 
 ## Notes and source of truth
 
-This document describes implemented code, not a product roadmap. Route wiring is in `src/App.jsx`; public and portal interfaces are under `src/`; API behavior is in `server/index.js` and `server/store.js`; database changes are under `server/migrations/`. See [DOCUMENTATION.md](DOCUMENTATION.md) for setup, API, deployment, and operational details. If this summary conflicts with current code, verify the source files and update this inventory.
+This document describes implemented code, not a product roadmap. The Next.js entry points are under `frontend/src/app/`; transitional React screens remain under `frontend/src/legacy/`; API behavior is in `backend/src/index.ts` and `backend/src/db/store.ts`; database changes are under `backend/migrations/`. See [DOCUMENTATION.md](DOCUMENTATION.md) for setup, API, deployment, and operational details. If this summary conflicts with current code, verify the source files and update this inventory.
