@@ -25,7 +25,7 @@ export default function StudioProductCollection() {
 
     <div key={page} className="studio-product-page mt-9 grid items-start gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-7 lg:gap-y-10">
       {visibleScreens.map((screen, index) => <article key={screen.image} className="group min-w-0" style={{ '--studio-page-delay': `${index * 75}ms` } as CSSProperties}>
-        <div className="relative aspect-[1.35] overflow-hidden rounded-2xl border border-slate-200 bg-[#f2f3f6] p-2 transition duration-500 group-hover:-translate-y-1 group-hover:shadow-[0_20px_50px_-32px_rgba(15,23,42,.3)] sm:rounded-3xl sm:p-2.5">
+        <div className="relative aspect-[1.35] overflow-hidden rounded-2xl border border-slate-200 bg-[#f2f3f6] transition duration-500 group-hover:-translate-y-1 group-hover:shadow-[0_20px_50px_-32px_rgba(15,23,42,.3)] sm:rounded-3xl">
           {screen.href ? <a href={screen.href} target="_blank" rel="noreferrer" aria-label={`Visit ${screen.product} website`}><Image src={`/images/new-projects/${screen.image}`} alt={screen.alt} fill sizes="(max-width: 640px) 92vw, (max-width: 1024px) 45vw, 400px" className="object-cover object-top transition-transform duration-700 group-hover:scale-[1.025]" priority={page === 1 && index < 3} /></a> : <Image src={`/images/new-projects/${screen.image}`} alt={screen.alt} fill sizes="(max-width: 640px) 92vw, (max-width: 1024px) 45vw, 400px" className="object-cover object-top transition-transform duration-700 group-hover:scale-[1.025]" priority={page === 1 && index < 3} />}
         </div>
         <div className="flex items-start justify-between gap-4 px-1 pt-4">

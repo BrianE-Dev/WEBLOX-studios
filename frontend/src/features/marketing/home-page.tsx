@@ -136,7 +136,7 @@ function ProjectShowcase(){
  },[deletingHeadline,headlineIndex,typedHeadline]);
  const cards=(copy:boolean)=><div className="flex shrink-0 items-center gap-5 pr-5 sm:gap-8 sm:pr-8" aria-hidden={copy||undefined}>
   {projectScreens.map((screen,index)=><motion.article key={`${copy?'copy-':''}${screen.image}`} initial={reduceMotion?false:{opacity:0,y:28}} whileInView={reduceMotion?undefined:{opacity:1,y:0}} viewport={{once:true,amount:.2}} transition={{duration:.65,delay:copy?0:index*.08,ease:[.22,1,.36,1]}} className={`${screen.width} group relative shrink-0 ${index%2===0?'self-start':'self-end'} ${index%3===1?'translate-y-5 sm:translate-y-9':''}`}>
-   <div className={`relative ${screen.ratio} overflow-hidden rounded-[1.35rem] bg-[#f0f0f2] p-2.5 sm:rounded-[1.8rem] sm:p-3`}>
+   <div className={`relative ${screen.ratio} overflow-hidden rounded-[1.35rem] bg-[#f0f0f2] sm:rounded-[1.8rem]`}>
     <Image src={`/images/new-projects/${screen.image}`} alt={copy?'':screen.alt} fill sizes="(max-width: 640px) 80vw, 650px" className="object-cover object-top transition-transform duration-700 group-hover:scale-[1.025]" priority={!copy&&index<2}/>
    </div>
    <div className="absolute -left-2 -top-3 flex items-center gap-2 rounded-full bg-white/95 py-1.5 pl-1.5 pr-3 shadow-[0_8px_30px_rgba(15,23,42,.09)] ring-1 ring-slate-950/[.04] backdrop-blur sm:-left-3 sm:-top-4 sm:py-2 sm:pl-2 sm:pr-4"><span className="grid h-7 w-7 place-items-center rounded-full bg-slate-950 text-[9px] font-bold tracking-tight text-white sm:h-9 sm:w-9 sm:text-[10px]">{screen.product.slice(0,2).toUpperCase()}</span><span className="text-[10px] font-semibold text-slate-700 sm:text-xs">{screen.product}</span></div>
