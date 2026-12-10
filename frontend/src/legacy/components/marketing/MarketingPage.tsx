@@ -13,16 +13,16 @@ const pageInfo = {
 }
 
 const metadata = {
-  '/ventures': ['Ventures | WEBLOX Studios', pageInfo['/ventures'][1]],
-  '/services': ['Services | WEBLOX Studios', pageInfo['/services'][1]],
-  '/studio': ['Studio | WEBLOX Studios', pageInfo['/studio'][1]],
-  '/insights': ['Insights | WEBLOX Studios', pageInfo['/insights'][1]],
-  '/careers': ['Careers | WEBLOX Studios', pageInfo['/careers'][1]],
-  '/ventures/signarol': ['Signarol | WEBLOX Studios', "Signarol is WEBLOX's AI-powered coding interview intelligence platform."],
-  '/contact': ['Let’s Build | WEBLOX Studios', 'Start a project conversation with WEBLOX Studios.'],
+  '/ventures': ['Ventures | webloxel', pageInfo['/ventures'][1]],
+  '/services': ['Services | webloxel', pageInfo['/services'][1]],
+  '/studio': ['Studio | webloxel', pageInfo['/studio'][1]],
+  '/insights': ['Insights | webloxel', pageInfo['/insights'][1]],
+  '/careers': ['Careers | webloxel', pageInfo['/careers'][1]],
+  '/ventures/signarol': ['Signarol | webloxel', "Signarol is webloxel's AI-powered coding interview intelligence platform."],
+  '/contact': ['Let’s Build | webloxel', 'Start a project conversation with webloxel.'],
 }
 
-function PageHeading({ title, copy, eyebrow = 'WEBLOX STUDIOS' }) {
+function PageHeading({ title, copy, eyebrow = 'webloxel' }) {
   return <div className="heading"><span className="eyebrow">{eyebrow}</span><h2>{title}</h2>{copy && <p>{copy}</p>}</div>
 }
 
@@ -58,7 +58,7 @@ export default function MarketingPage({ path }) {
   if (path === '/ventures/signarol') return <>
     <SiteHeader activeHref="/ventures" ctaHref="/contact" />
     <main><section className="page shell">
-      <span className="chip">WEBLOX VENTURE</span>
+      <span className="chip">webloxel VENTURE</span>
       <h1>Signarol makes technical interviews more intelligent.</h1>
       <p className="lede">An AI-powered coding interview intelligence platform for better signals, clearer evaluation, and more thoughtful hiring decisions.</p>
       <VentureSpotlight />

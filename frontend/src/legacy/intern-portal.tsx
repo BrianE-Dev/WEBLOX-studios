@@ -150,7 +150,7 @@ export default function InternPortal() {
     !sessionChecked ? <PageLoadingSkeleton label="Loading intern portal" /> :
     <main className={`intern-shell${intern ? ' has-sidebar' : ''}${sidebarCollapsed ? ' is-collapsed' : ''}`}>
       {!intern ? (
-        <section className="intern-card intern-login"><a className="intern-brand" href="/"><ThemeAwareLogo /> WEBLOX STUDIOS</a><span className="eyebrow">WEBLOX INTERNSHIP PROGRAM</span><h1>Intern sign in</h1><p>Use the email and temporary password provided by your administrator.</p>
+        <section className="intern-card intern-login"><a className="intern-brand" href="/"><ThemeAwareLogo /> webloxel</a><span className="eyebrow">webloxel INTERNSHIP PROGRAM</span><h1>Intern sign in</h1><p>Use the email and temporary password provided by your administrator.</p>
           <form className="intern-form" onSubmit={signIn}><label>Email address<input name="email" type="email" autoComplete="username" required /></label><label>Password<input name="password" type="password" autoComplete="current-password" required /></label><button className="button" type="submit" disabled={loginBusy}>{loginBusy ? 'Signing in…' : 'Sign in'}</button></form>
           {loginNotice && <div className="intern-notice" role="alert">{loginNotice}</div>}
         </section>
@@ -158,7 +158,7 @@ export default function InternPortal() {
         <>
           <aside className={`intern-sidebar${sidebarOpen ? ' is-open' : ''}`}>
             <div className="dashboard-sidebar-content" id="internSidebarContent">
-            <a className="intern-brand" href="/"><ThemeAwareLogo alt="" small /> <span className="workspace-sidebar-copy">WEBLOX<small>INTERNSHIP PORTAL</small></span></a>
+            <a className="intern-brand" href="/"><ThemeAwareLogo alt="" small /> <span className="workspace-sidebar-copy">webloxel<small>INTERNSHIP PORTAL</small></span></a>
             <div className="intern-profile">
               <div className="intern-avatar">{intern.profilePhotoUrl ? <img src={intern.profilePhotoUrl} alt={`${intern.name}'s profile`} /> : <span>{intern.name?.trim()?.[0]?.toUpperCase() || 'I'}</span>}</div>
               <b>{intern.name}</b><small>{internTitle}</small>
@@ -187,7 +187,7 @@ export default function InternPortal() {
           <section className="intern-card"><span className="eyebrow">YOUR ACTIVITY</span><h2>Previous check-ins</h2>
             {checkins.length === 0 ? <div className="intern-empty">Your submitted check-ins will appear here.</div> : checkins.map((entry) => <article className="intern-row" key={String(entry.date)}><small>{String(entry.date).slice(0, 10)}</small><div>Morning: {entry.morning || 'Not submitted'}</div><div>Evening: {entry.evening || 'Not submitted'}</div></article>)}
           </section>
-          <section id="intern-certificates" className="intern-card"><span className="eyebrow">YOUR CREDENTIALS</span><h2>Certificates of internship</h2><p>Certificates issued by the WEBLOX master administrator are available here to view, share, and download.</p>{certificates.length ? <div className="intern-certificate-list">{certificates.map((certificate) => <article className="intern-certificate-card" key={certificate.id}><img src={certificate.imageUrl} alt={`Certificate of internship for ${certificate.certificateData.name}`} /><div><b>{certificate.certificateData.name}</b><small>{certificate.certificateData.track} · Issued {certificate.certificateData.issuedAt}</small><code>Credential ID: {certificate.credentialId}</code><label>Certificate image URL<input readOnly value={new URL(certificate.imageUrl, location.origin).href} onFocus={(event) => event.currentTarget.select()} /></label><a className="button" href={certificate.pdfUrl}>Download certificate PDF</a></div></article>)}</div> : <div className="intern-empty">No certificate has been issued to your account yet.</div>}</section>
+          <section id="intern-certificates" className="intern-card"><span className="eyebrow">YOUR CREDENTIALS</span><h2>Certificates of internship</h2><p>Certificates issued by the webloxel master administrator are available here to view, share, and download.</p>{certificates.length ? <div className="intern-certificate-list">{certificates.map((certificate) => <article className="intern-certificate-card" key={certificate.id}><img src={certificate.imageUrl} alt={`Certificate of internship for ${certificate.certificateData.name}`} /><div><b>{certificate.certificateData.name}</b><small>{certificate.certificateData.track} · Issued {certificate.certificateData.issuedAt}</small><code>Credential ID: {certificate.credentialId}</code><label>Certificate image URL<input readOnly value={new URL(certificate.imageUrl, location.origin).href} onFocus={(event) => event.currentTarget.select()} /></label><a className="button" href={certificate.pdfUrl}>Download certificate PDF</a></div></article>)}</div> : <div className="intern-empty">No certificate has been issued to your account yet.</div>}</section>
           {portalError && <div className="intern-notice" role="alert">{portalError}</div>}
           {portalNotice && <div className="intern-notice success" role="status">{portalNotice}</div>}
           </>}

@@ -62,7 +62,7 @@ export default function InternSignInPage() {
     }
   }
 
-  return <AuthShell eyebrow="WEBLOX workspace" title="Sign in" description="Choose your workspace. We'll take you to the right place after you sign in.">
+  return <AuthShell eyebrow="webloxel workspace" title="Sign in" description="Choose your workspace. We'll take you to the right place after you sign in.">
     <form onSubmit={submit} className="mt-8 grid gap-4">
       <label className="text-sm font-medium text-zinc-300">I am signing in as
         <select className={fieldClass} name="workspace" value={workspace} onChange={(event) => { setWorkspace(event.target.value as Workspace | ''); setNotice(''); }} required>
@@ -78,6 +78,6 @@ export default function InternSignInPage() {
     </form>
     {notice && <p role="status" aria-live="polite" className="mt-5 rounded-xl border border-rose-300/20 bg-rose-400/10 p-4 text-sm text-rose-200">{notice}</p>}
     {workspace === 'intern' && <p className="mt-5 text-xs leading-5 text-zinc-500">Need to apply? <Link href="/internship/apply" className="text-violet-300 transition hover:text-white">Visit the internship page <ArrowUpRight className="inline" size={12}/></Link></p>}
-    <div className="mt-6 flex justify-between text-sm"><Link href="/" className="text-zinc-500 transition hover:text-white">WEBLOX Studios</Link><Link href="/internship" className="text-zinc-500 transition hover:text-white">Internship</Link></div>
+    <div className="mt-6 flex justify-between text-sm"><Link href="/" className="text-zinc-500 transition hover:text-white">webloxel</Link><Link href="/internship" className="text-zinc-500 transition hover:text-white">Internship</Link></div>
   </AuthShell>;
 }

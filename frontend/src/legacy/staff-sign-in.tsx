@@ -66,11 +66,11 @@ export default function StaffSignIn() {
 
   return (
     <main className="staff-auth">
-      <a href="/" className="staff-auth-brand"><ThemeAwareLogo alt="" /> WEBLOX <span className="eyebrow">STAFF WORKSPACE</span></a>
+      <a href="/" className="staff-auth-brand"><ThemeAwareLogo alt="" /> webloxel <span className="eyebrow">STAFF WORKSPACE</span></a>
       <section className="staff-auth-card" aria-labelledby="authTitle">
         <span className="eyebrow">SECURE STAFF ACCESS</span>
         <h1 id="authTitle">{activating ? 'Set up your account.' : 'Welcome back.'}</h1>
-        <p>{activating ? 'Choose a password to activate your invited WEBLOX staff account.' : 'Sign in with your staff email and password.'}</p>
+        <p>{activating ? 'Choose a password to activate your invited webloxel staff account.' : 'Sign in with your staff email and password.'}</p>
         <form className="staff-auth-form" onSubmit={submit}>
           <label>Email address<input name="email" type="email" autoComplete="username" required maxLength="254" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
           <label>Password<input name="password" type="password" autoComplete={activating ? 'new-password' : 'current-password'} required minLength="8" value={password} onChange={(event) => setPassword(event.target.value)} /></label>
@@ -79,7 +79,7 @@ export default function StaffSignIn() {
         </form>
         {activating && <button className="auth-back staff-auth-existing" type="button" onClick={switchToSignIn}>Already created a password? Sign in</button>}
         {notice && <div className={`staff-auth-notice${success ? ' success' : ''}`} role="status" aria-live="polite">{notice}</div>}
-        <div className="staff-auth-links"><a href="/">← WEBLOX Studios</a><a href="/staff-admin.html">Staff administrator</a></div>
+        <div className="staff-auth-links"><a href="/">← webloxel</a><a href="/staff-admin.html">Staff administrator</a></div>
       </section>
     </main>
   )

@@ -20,7 +20,7 @@ export default function StudioProductCollection() {
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet-700">Selected projects</p>
         <h2 className="mt-3 max-w-2xl text-3xl font-semibold leading-tight tracking-[-0.04em] text-slate-950 sm:text-4xl">Digital products made for real needs.</h2>
       </div>
-      <p className="max-w-md text-sm leading-6 text-slate-600">A selection of websites and digital products from the WEBLOX project portfolio.</p>
+      <p className="max-w-md text-sm leading-6 text-slate-600">A selection of websites and digital products from the webloxel project portfolio.</p>
     </div>
 
     <div key={page} className="studio-product-page mt-9 grid items-start gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-7 lg:gap-y-10">

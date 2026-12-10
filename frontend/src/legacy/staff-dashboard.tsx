@@ -137,7 +137,7 @@ export default function StaffDashboard() {
 
       <aside id="staffSidebar" className={`dash-panel${sidebarOpen ? ' is-open' : ''}`}>
         <div className="dashboard-sidebar-content" id="staffSidebarContent">
-        <a href="/" className="staff-sidebar-brand"><ThemeAwareLogo alt="" small /><span className="workspace-sidebar-copy"><b>WEBLOX</b><small>STAFF WORKSPACE</small></span></a>
+        <a href="/" className="staff-sidebar-brand"><ThemeAwareLogo alt="" small /><span className="workspace-sidebar-copy"><b>webloxel</b><small>STAFF WORKSPACE</small></span></a>
         <div className="dash-sidebar-profile">
           <span className="eyebrow">SIGNED IN AS</span>
           <strong>{staff.name || 'Staff member'}</strong>

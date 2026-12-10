@@ -18,7 +18,7 @@ const socials = [
   { name: 'YouTube', href: 'https://www.youtube.com/@webloxstudios' },
 ] as const;
 
-const wordmark = 'WEBLOX'.split('');
+const wordmark = 'webloxel'.split('');
 
 export default function SiteFooter() {
   const reduceMotion = useReducedMotion();
@@ -44,9 +44,9 @@ export default function SiteFooter() {
       <div className="mx-auto max-w-7xl px-5 pb-0 pt-14 sm:px-8 sm:pt-20">
         <div className="grid gap-12 lg:grid-cols-[1.2fr_1.8fr] lg:gap-20">
           <div className="max-w-sm">
-            <Link href="/" aria-label="WEBLOX Studios home" className="inline-flex items-center gap-3 text-lg font-bold tracking-[.08em] text-white">
+            <Link href="/" aria-label="webloxel home" className="inline-flex items-center gap-3 text-lg font-bold tracking-[.08em] text-white">
               <img src="/assets/weblox-mark.png" alt="" className="h-7 w-auto object-contain" />
-              <span>WEBLOX</span>
+              <span>webloxel</span>
             </Link>
             <p className="mt-5 text-sm leading-6 text-zinc-400">Thoughtful engineering and digital products, built to move good ideas forward.</p>
             <Link href="/start-a-project" className="footer-text-link mt-6 inline-flex items-center gap-2 text-sm font-semibold text-white transition-colors hover:text-violet-300">
@@ -67,22 +67,22 @@ export default function SiteFooter() {
         </div>
 
         <div className="mt-14 flex flex-col gap-5 py-6 sm:mt-16 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-zinc-500">© {new Date().getFullYear()} WEBLOX Studios. Built with intent.</p>
+          <p className="text-xs text-zinc-500">© {new Date().getFullYear()} webloxel. Built with intent.</p>
           <div className="flex items-center justify-between gap-5 sm:justify-end sm:gap-7">
             <Link href="/contact" className="footer-text-link inline-flex items-center gap-2 text-xs font-medium text-zinc-400 transition-colors hover:text-white"><Mail size={14} /> Say hello</Link>
             <div className="flex items-center gap-2" aria-label="Social media">
               {socials.map(({ name, href }) => (
-                <a key={name} href={href} target="_blank" rel="noreferrer" aria-label={`WEBLOX Studios on ${name}`} className="grid h-9 w-9 place-items-center rounded-full text-zinc-400 transition-colors hover:bg-white/10 hover:text-white"><SocialIcon name={name}/></a>
+                <a key={name} href={href} target="_blank" rel="noreferrer" aria-label={`webloxel on ${name}`} className="grid h-9 w-9 place-items-center rounded-full text-zinc-400 transition-colors hover:bg-white/10 hover:text-white"><SocialIcon name={name}/></a>
               ))}
-              <a href="https://x.com/webloxstudios" target="_blank" rel="noreferrer" aria-label="WEBLOX Studios on X" className="grid h-9 w-9 place-items-center rounded-full text-sm font-semibold text-zinc-400 transition-colors hover:bg-white/10 hover:text-white">𝕏</a>
+              <a href="https://x.com/webloxstudios" target="_blank" rel="noreferrer" aria-label="webloxel on X" className="grid h-9 w-9 place-items-center rounded-full text-sm font-semibold text-zinc-400 transition-colors hover:bg-white/10 hover:text-white">𝕏</a>
             </div>
           </div>
         </div>
       </div>
 
-      <div aria-label="WEBLOX" className="footer-wordmark relative flex h-[clamp(72px,12vw,170px)] select-none items-end justify-center overflow-hidden px-5 sm:px-8" role="img">
+      <div aria-label="webloxel" className="footer-wordmark relative flex h-[clamp(72px,12vw,170px)] select-none items-end justify-center overflow-hidden px-5 sm:px-8" role="img">
         <div aria-hidden="true" className="relative flex w-full justify-between whitespace-nowrap bg-gradient-to-b from-[#4c1d95]/85 via-[#3b0764]/80 to-[#312e81]/75 bg-clip-text font-bold leading-[.78] tracking-[-.075em] text-transparent [font-size:clamp(4.5rem,14.8vw,14rem)]">
-          {wordmark.map((letter, index) => <span key={letter} className="footer-letter" style={{ '--letter-index': index } as CSSProperties}>{letter}</span>)}
+          {wordmark.map((letter, index) => <span key={index} className="footer-letter" style={{ '--letter-index': index } as CSSProperties}>{letter}</span>)}
         </div>
       </div>
     </motion.footer>

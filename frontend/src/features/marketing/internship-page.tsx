@@ -85,12 +85,12 @@ export default function InternshipPage() {
         <div aria-hidden="true" className="pointer-events-none absolute -right-28 -top-40 h-[30rem] w-[30rem] rounded-full bg-violet-200/40 blur-3xl" />
         <div className="relative mx-auto grid max-w-7xl gap-12 px-5 py-16 sm:px-8 sm:py-24 lg:grid-cols-[1.1fr_0.7fr] lg:items-center lg:gap-20">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet-700">WEBLOX internship program</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet-700">webloxel internship program</p>
             <h1 className="mt-5 max-w-3xl text-5xl font-semibold leading-[1.04] tracking-[-0.055em] text-slate-950 sm:text-6xl lg:text-7xl">
               Learn by doing <span className="text-violet-700">real work.</span>
             </h1>
             <p className="mt-6 max-w-2xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
-              A three-month internship for emerging professionals who want to contribute to practical WEBLOX studio work and grow through regular feedback.
+              A three-month internship for emerging professionals who want to contribute to practical webloxel studio work and grow through regular feedback.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link href="/internship/apply" className="inline-flex min-h-12 items-center justify-center gap-3 rounded-full bg-violet-700 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-violet-800">
@@ -133,7 +133,7 @@ export default function InternshipPage() {
           <div className="mb-9 max-w-3xl">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet-700">Find your starting point</p>
             <h2 className="mt-3 text-3xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-4xl">Choose a track that fits your strengths.</h2>
-            <p className="mt-4 max-w-2xl text-base leading-7 text-slate-600">Open tracks are managed by the WEBLOX team. The application form shows the options currently accepting applications.</p>
+            <p className="mt-4 max-w-2xl text-base leading-7 text-slate-600">Open tracks are managed by the webloxel team. The application form shows the options currently accepting applications.</p>
           </div>
 
           <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr] lg:items-stretch">
@@ -143,9 +143,9 @@ export default function InternshipPage() {
             {tracksStatus === 'empty' && <div className="flex w-full flex-col justify-center rounded-2xl border border-slate-200 bg-slate-50 p-6 sm:p-7"><h3 className="text-lg font-semibold text-slate-900">No tracks are accepting applications right now.</h3><p className="mt-2 max-w-xl text-sm leading-6 text-slate-600">Track availability changes over time. Check the application page for the latest options.</p><Link href="/internship/apply" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-violet-700 hover:text-violet-900">Check application options <span aria-hidden="true">↗</span></Link></div>}
             {tracksStatus === 'error' && <div className="flex w-full flex-col justify-center rounded-2xl border border-slate-200 bg-slate-50 p-6 sm:p-7"><h3 className="text-lg font-semibold text-slate-900">Track availability could not load.</h3><p className="mt-2 text-sm leading-6 text-slate-600">You can still open the application page to check the current options.</p><Link href="/internship/apply" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-violet-700 hover:text-violet-900">Open application page <span aria-hidden="true">↗</span></Link></div>}
           </div>
-          <Link href="/internship/apply" aria-label="Apply for the WEBLOX internship" className="group block overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_24px_70px_-42px_rgba(36,22,66,.28)] transition duration-300 hover:-translate-y-1 hover:border-violet-200 hover:shadow-[0_28px_75px_-38px_rgba(76,29,149,.3)]">
+          <Link href="/internship/apply" aria-label="Apply for the webloxel internship" className="group block overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_24px_70px_-42px_rgba(36,22,66,.28)] transition duration-300 hover:-translate-y-1 hover:border-violet-200 hover:shadow-[0_28px_75px_-38px_rgba(76,29,149,.3)]">
             <div className="relative aspect-[1.75] overflow-hidden bg-[#210354]">
-              <Image src="/assets/internship-marketing-ad.png" alt="WEBLOX Digital Marketing Internship program" fill sizes="(max-width: 1024px) 92vw, 34vw" className="object-cover transition-transform duration-700 group-hover:scale-[1.035]" />
+              <Image src="/assets/internship-marketing-ad.png" alt="webloxel Digital Marketing Internship program" fill sizes="(max-width: 1024px) 92vw, 34vw" className="object-cover transition-transform duration-700 group-hover:scale-[1.035]" />
             </div>
             <div className="flex items-center justify-between gap-3 px-4 py-3.5">
               <span className="text-sm font-semibold text-slate-900">Explore the internship</span>
@@ -197,26 +197,26 @@ export default function InternshipPage() {
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet-700">Recognising your contribution</p>
             <h2 id="internship-certificate-heading" className="mt-3 max-w-lg text-3xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-4xl">A credential earned through the work.</h2>
-            <p className="mt-4 max-w-lg text-base leading-7 text-slate-600">After successful completion and review, WEBLOX issues a personalised certificate of internship that reflects your track and contribution.</p>
+            <p className="mt-4 max-w-lg text-base leading-7 text-slate-600">After successful completion and review, webloxel issues a personalised certificate of internship that reflects your track and contribution.</p>
             <ul className="mt-6 space-y-3 text-sm text-slate-700">
               <li className="flex items-center gap-3"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-violet-600" />A unique credential ID for verification</li>
               <li className="flex items-center gap-3"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-violet-600" />A shareable certificate image and downloadable PDF</li>
             </ul>
           </div>
 
-          <article aria-label="WEBLOX certificate of internship design" className="relative isolate mx-auto flex min-h-[320px] w-full max-w-3xl flex-col items-center justify-center overflow-hidden rounded-[1.4rem] border border-violet-200 bg-[linear-gradient(140deg,#fff_0%,#fcfbff_58%,#f5f0ff_100%)] px-6 py-10 text-center shadow-[0_28px_80px_-48px_rgba(76,29,149,.32)] sm:aspect-[1.48] sm:min-h-[390px] sm:px-12">
+          <article aria-label="webloxel certificate of internship design" className="relative isolate mx-auto flex min-h-[320px] w-full max-w-3xl flex-col items-center justify-center overflow-hidden rounded-[1.4rem] border border-violet-200 bg-[linear-gradient(140deg,#fff_0%,#fcfbff_58%,#f5f0ff_100%)] px-6 py-10 text-center shadow-[0_28px_80px_-48px_rgba(76,29,149,.32)] sm:aspect-[1.48] sm:min-h-[390px] sm:px-12">
             <div aria-hidden="true" className="absolute inset-3 rounded-[1rem] border border-violet-200/80 sm:inset-4" />
             <div aria-hidden="true" className="absolute inset-[1.15rem] rounded-[.8rem] border border-slate-100 sm:inset-[1.35rem]" />
             <div aria-hidden="true" className="absolute -right-16 -top-20 -z-10 h-64 w-64 rounded-full border border-violet-200/50" />
             <img src="/assets/weblox-logo-light.png" alt="" className="relative h-10 w-auto object-contain sm:h-12" />
-            <p className="relative mt-3 text-[9px] font-bold uppercase tracking-[0.24em] text-violet-800 sm:text-[10px]">WEBLOX Studios <span className="px-1.5 text-violet-300">/</span> Internship Program</p>
+            <p className="relative mt-3 text-[9px] font-bold uppercase tracking-[0.24em] text-violet-800 sm:text-[10px]">webloxel <span className="px-1.5 text-violet-300">/</span> Internship Program</p>
             <span aria-hidden="true" className="relative mt-5 h-px w-16 bg-violet-300" />
             <p className="relative mt-5 text-[9px] font-semibold uppercase tracking-[0.2em] text-slate-500">Awarded for successful completion</p>
             <h3 className="relative mt-2 font-serif text-2xl font-medium tracking-[-0.02em] text-slate-950 sm:text-4xl">Certificate of Internship</h3>
-            <p className="relative mt-3 max-w-lg text-xs leading-5 text-slate-600 sm:text-sm sm:leading-6">In recognition of practical contribution, consistent growth, and completion of the WEBLOX internship program.</p>
+            <p className="relative mt-3 max-w-lg text-xs leading-5 text-slate-600 sm:text-sm sm:leading-6">In recognition of practical contribution, consistent growth, and completion of the webloxel internship program.</p>
             <div className="relative mt-6 flex w-full max-w-lg items-center justify-between gap-4 border-t border-violet-100 pt-4 text-left">
-              <div><p className="text-[8px] font-semibold uppercase tracking-[0.15em] text-slate-400">Issued by</p><p className="mt-1 text-[10px] font-semibold text-slate-800 sm:text-xs">WEBLOX Studios</p></div>
-              <span aria-hidden="true" className="grid h-11 w-11 shrink-0 rotate-[-8deg] place-items-center rounded-full border border-amber-500/60 text-center text-[7px] font-bold leading-tight tracking-[0.08em] text-amber-700 sm:h-14 sm:w-14 sm:text-[8px]">WEBLOX<br />VERIFIED</span>
+              <div><p className="text-[8px] font-semibold uppercase tracking-[0.15em] text-slate-400">Issued by</p><p className="mt-1 text-[10px] font-semibold text-slate-800 sm:text-xs">webloxel</p></div>
+              <span aria-hidden="true" className="grid h-11 w-11 shrink-0 rotate-[-8deg] place-items-center rounded-full border border-amber-500/60 text-center text-[7px] font-bold leading-tight tracking-[0.08em] text-amber-700 sm:h-14 sm:w-14 sm:text-[8px]">webloxel<br />VERIFIED</span>
               <div className="text-right"><p className="text-[8px] font-semibold uppercase tracking-[0.15em] text-slate-400">Credential</p><p className="mt-1 text-[10px] font-semibold text-slate-800 sm:text-xs">Individually verified</p></div>
             </div>
           </article>

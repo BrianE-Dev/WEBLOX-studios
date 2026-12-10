@@ -15,7 +15,7 @@ export function setPageSeo({ title, description, path = window.location.pathname
 
   setMeta('name', 'description', description)
   setMeta('property', 'og:type', 'website')
-  setMeta('property', 'og:site_name', 'WEBLOX Studios')
+  setMeta('property', 'og:site_name', 'webloxel')
   setMeta('property', 'og:title', title)
   setMeta('property', 'og:description', description)
   setMeta('property', 'og:url', `${window.location.origin}${path}`)

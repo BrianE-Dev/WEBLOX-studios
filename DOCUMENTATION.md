@@ -1,8 +1,8 @@
-# WEBLOX Studios Project Documentation
+# webloxel Project Documentation
 
 ## 1. Project overview
 
-WEBLOX Studios is a public company website with staff and intern workspaces. The public site handles service enquiries and internship applications. The private workspace supports account access, attendance, check-ins, messaging, staff portfolios, certificates, and administration.
+webloxel is a public company website with staff and intern workspaces. The public site handles service enquiries and internship applications. The private workspace supports account access, attendance, check-ins, messaging, staff portfolios, certificates, and administration.
 
 The repository is being migrated to a Next.js App Router frontend with TypeScript and Tailwind CSS, alongside a separate TypeScript API and PostgreSQL database. Existing React screens have been moved to `frontend/src/legacy/` as a temporary compatibility layer while routes, components, and styling are ported. That directory still contains the old CSS and React Router application; it is migration input, not the target structure.
 
@@ -109,7 +109,7 @@ Useful npm scripts:
 | `BREVO_API_KEY` | For email | Brevo API key. Keep it in the backend environment only. |
 | `BREVO_API_BASE_URL` | No | Brevo API base URL; defaults to `https://api.brevo.com/v3`. |
 | `BREVO_SENDER_EMAIL` | For email | Verified sender address in Brevo. |
-| `BREVO_SENDER_NAME` | No | Sender display name; defaults to `WEBLOX Studios`. |
+| `BREVO_SENDER_NAME` | No | Sender display name; defaults to `webloxel`. |
 | `BREVO_REPLY_TO_EMAIL` | No | Optional reply-to address. |
 
 ## 7. Product workflows
@@ -156,7 +156,7 @@ Next.js App Router route entry points live under `frontend/src/app/`. During the
 - Upload JPEG, PNG, WebP, GIF, or PDF files up to 5 MB each. The library limits each account to 200 files and 50 MB total. Files are stored in PostgreSQL and served through `/api/media/:id`.
 - Copy an image's or resume PDF's generated URL into a portfolio profile or project field, or reuse it elsewhere. Deleting a library file also makes its URL unavailable.
 - Each dashboard's Settings page offers light and dark theme controls. The selection is stored in browser local storage and shared by dashboard and portfolio presentation styling.
-- The public `/internship` page includes a clearly labeled sample certificate preview with WEBLOX logo watermarking; it does not claim accreditation.
+- The public `/internship` page includes a clearly labeled sample certificate preview with webloxel logo watermarking; it does not claim accreditation.
 - Master administrators can issue internship certificates to onboarded interns at any time. Each certificate is stored with its data, branded PDF, shareable SVG image URL, and unique credential ID. The admin certificate library and intern dashboard both show those details; the intern can download the PDF.
 
 ### 7.7 Administration

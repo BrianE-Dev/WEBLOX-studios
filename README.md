@@ -1,6 +1,6 @@
-# WEBLOX Studios
+# webloxel
 
-WEBLOX Studios is a public technology studio website with staff and intern workspaces. The repository is being migrated to a TypeScript and Tailwind frontend with a separate TypeScript API.
+webloxel is a public technology studio website with staff and intern workspaces. The repository is being migrated to a TypeScript and Tailwind frontend with a separate TypeScript API.
 
 ## Repository layout
 

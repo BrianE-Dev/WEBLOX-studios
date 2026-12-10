@@ -84,7 +84,7 @@ export function SiteHeader({ ctaHref = '#enquiry', activeHref = '' } = {}) {
   const closeMenu = () => setMenuOpen(false)
   return <header className="home-header">
     <div className="nav shell">
-      <a className="brand" href="/" aria-label="WEBLOX Studios home"><span className="mark"><img src={theme === 'light' ? '/assets/logo-light-small.png' : '/assets/logo-dark-small.png'} width="34" height="34" alt="" /></span><span>WEBLOX <em>STUDIOS</em></span></a>
+      <a className="brand" href="/" aria-label="webloxel home"><span className="mark"><img src={theme === 'light' ? '/assets/logo-light-small.png' : '/assets/logo-dark-small.png'} width="34" height="34" alt="" /></span><span>webloxel</span></a>
       <nav aria-label="Primary">{primaryLinks.map(([label, href]) => <a key={href} className={href === activeHref ? 'active' : undefined} href={href}>{label}</a>)}</nav>
       <div className="nav-actions"><ThemeToggle /><a className="button small" href={ctaHref}>Let’s Build <Arrow /></a><a className="button small portal-signin-link" href="/sign-in">Sign in</a><button className="menu" type="button" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>{menuOpen ? '×' : '☰'}</button></div>
     </div>
@@ -93,7 +93,7 @@ export function SiteHeader({ ctaHref = '#enquiry', activeHref = '' } = {}) {
 }
 
 function TerminalPreview() {
-  return <aside className="terminal" aria-label="WEBLOX technology platform preview">
+  return <aside className="terminal" aria-label="webloxel technology platform preview">
     <div className="terminal-top"><span><i className="red" /><i className="yellow" /><i className="green" /> weblox-core-telemetry // live</span><b>CONNECTED</b></div>
     <div className="terminal-body">
       <div className="panel"><span>AI Core Pipeline</span><b>System online</b><small>Dynamic throughput · edge-ready</small></div>
@@ -142,11 +142,11 @@ export function ProjectEnquiry() {
 export function SiteFooter() {
   const theme = useSiteTheme()
   return <footer><div className="shell"><div className="footer-grid">
-    <div><a className="brand" href="/"><span className="mark"><img src={theme === 'light' ? '/assets/logo-light-small.png' : '/assets/logo-dark-small.png'} width="34" height="34" alt="" /></span><span>WEBLOX <em>STUDIOS</em></span></a><p>A technology venture studio building, launching, and scaling digital products for global markets.</p><small>ENGINEERED FOR LEVERAGE</small></div>
+    <div><a className="brand" href="/"><span className="mark"><img src={theme === 'light' ? '/assets/logo-light-small.png' : '/assets/logo-dark-small.png'} width="34" height="34" alt="" /></span><span>webloxel</span></a><p>A technology venture studio building, launching, and scaling digital products for global markets.</p><small>ENGINEERED FOR LEVERAGE</small></div>
     <div><strong>Explore</strong><a href="/ventures">Ventures</a><a href="/services">Services</a><a href="/studio">Studio</a><a href="/insights">Insights</a></div>
     <div><strong>Company</strong><a href="/careers">Careers</a><a href="/internship">Internship</a><a href="/#enquiry">Start a project</a><a href="mailto:studio@weblox.io">studio@weblox.io</a></div>
     <div className="status"><span><i /> All systems operational</span><small>Building products with purpose.<br />Engineering for lasting value.</small></div>
-  </div><div className="copyright">© 2026 WEBLOX Studios. Ideas into products. Products into ventures.</div></div></footer>
+  </div><div className="copyright">© 2026 webloxel. Ideas into products. Products into ventures.</div></div></footer>
 }
 
 export default function HomePage() {
@@ -155,8 +155,8 @@ export default function HomePage() {
 
   useEffect(() => {
     setPageSeo({
-      title: 'WEBLOX Studios | Technology Venture Studio',
-      description: 'WEBLOX Studios builds, launches, and scales digital products for global markets. Thoughtful systems, decisive execution, and engineering for lasting value.',
+      title: 'webloxel | Technology Venture Studio',
+      description: 'webloxel builds, launches, and scales digital products for global markets. Thoughtful systems, decisive execution, and engineering for lasting value.',
       path: '/',
     })
   }, [])
@@ -189,7 +189,7 @@ export default function HomePage() {
     <SiteHeader />
     <main>
       <section ref={heroRef} className="hero shell">
-        <div><span className="chip"><i /> TECHNOLOGY VENTURE STUDIO</span><h1><strong>We build, launch, and scale digital products for global markets.</strong></h1><p>WEBLOX Studios turns ideas into useful products through thoughtful engineering, decisive execution, and systems built to grow.</p><div className="actions"><a className="button" href="#enquiry">Start a Project <Arrow /></a><a className="button secondary" href="/studio">Explore Our Work</a></div><div className="metrics"><span><b>100%</b>Custom-built</span><span><b>6 weeks</b>Idea to MVP</span><span><b>Day 1</b>Scalable architecture</span></div></div>
+        <div><span className="chip"><i /> TECHNOLOGY VENTURE STUDIO</span><h1><strong>We build, launch, and scale digital products for global markets.</strong></h1><p>webloxel turns ideas into useful products through thoughtful engineering, decisive execution, and systems built to grow.</p><div className="actions"><a className="button" href="#enquiry">Start a Project <Arrow /></a><a className="button secondary" href="/studio">Explore Our Work</a></div><div className="metrics"><span><b>100%</b>Custom-built</span><span><b>6 weeks</b>Idea to MVP</span><span><b>Day 1</b>Scalable architecture</span></div></div>
         <div className="hero-visual"><HeroProductScene /><TerminalPreview /></div>
       </section>
 
@@ -199,9 +199,9 @@ export default function HomePage() {
 
       <section className="section shell"><SectionHeading eyebrow="Engineering Depth" title="What we build." copy="Venture-grade product thinking applied to commercial digital work." /><div className="cards three">{services.map(([number, title, copy]) => <article className="card service" key={number}><span className="num">{number}</span><h3>{title}</h3><p>{copy}</p></article>)}</div><a className="button secondary" href="/services">View Services <Arrow /></a></section>
 
-      <section ref={lifecycleRef} className="band lifecycle-section"><img className="lifecycle-image" src="/assets/lifecycle.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async" /><div className="shell"><SectionHeading eyebrow="Systematic Delivery" title="The WEBLOX Lifecycle" copy="Precision execution from raw technical hypothesis to production software." /><div className="process">{lifecycle.map(([name, stage, copy], index) => <article key={name}><b>{String(index + 1).padStart(2, '0')}</b><h3>{name}</h3><small>[ {stage} ]</small><p>{copy}</p></article>)}</div></div></section>
+      <section ref={lifecycleRef} className="band lifecycle-section"><img className="lifecycle-image" src="/assets/lifecycle.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async" /><div className="shell"><SectionHeading eyebrow="Systematic Delivery" title="The webloxel Lifecycle" copy="Precision execution from raw technical hypothesis to production software." /><div className="process">{lifecycle.map(([name, stage, copy], index) => <article key={name}><b>{String(index + 1).padStart(2, '0')}</b><h3>{name}</h3><small>[ {stage} ]</small><p>{copy}</p></article>)}</div></div></section>
 
-      <section className="section shell"><SectionHeading eyebrow="Our Organization" title="Ideas. Technology. Products. Ventures." /><div className="cards three">{organization.map(([title, copy], index) => <article className="card" key={title}><span className="num">0{index + 1} / STUDIO</span><h3>{title}</h3><p>{copy}</p></article>)}</div><div className="inline-cta"><div><span className="eyebrow">Join the Studio</span><h3>Learn by contributing to real work.</h3><p>Emerging professionals can explore practical experience inside the WEBLOX Internship Program.</p></div><a className="button secondary" href="/internship">Explore the Internship <Arrow /></a></div><a className="button secondary" href="/studio">Meet the Studio <Arrow /></a></section>
+      <section className="section shell"><SectionHeading eyebrow="Our Organization" title="Ideas. Technology. Products. Ventures." /><div className="cards three">{organization.map(([title, copy], index) => <article className="card" key={title}><span className="num">0{index + 1} / STUDIO</span><h3>{title}</h3><p>{copy}</p></article>)}</div><div className="inline-cta"><div><span className="eyebrow">Join the Studio</span><h3>Learn by contributing to real work.</h3><p>Emerging professionals can explore practical experience inside the webloxel Internship Program.</p></div><a className="button secondary" href="/internship">Explore the Internship <Arrow /></a></div><a className="button secondary" href="/studio">Meet the Studio <Arrow /></a></section>
 
       <section className="band"><div className="shell"><SectionHeading eyebrow="Knowledge Base" title="Studio Insights" copy="Ideas, lessons, and perspectives from building products, ventures, and technology." /><div className="cards three">{insights.map(([category, title]) => <article className="card insight" key={category}><small>{category} · Coming Soon</small><h3>{title}</h3><p>Editorial infrastructure is ready for future publishing.</p></article>)}</div><a className="button secondary" href="/insights">Explore Studio Insights <Arrow /></a></div></section>
 

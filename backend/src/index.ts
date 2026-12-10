@@ -261,7 +261,7 @@ async function runScheduledWeeklyReport() {
   }
   const result = await store.sendWorkspaceMessage({
     type: 'weekly_report', subject: `Weekly team report · ${reportDate}`, body: lines.join('\n'),
-    sender: { name: 'WEBLOX Weekly Reports', email: '' }, recipientIds: people.map((person) => person.id), reportDate,
+    sender: { name: 'webloxel Weekly Reports', email: '' }, recipientIds: people.map((person) => person.id), reportDate,
   });
   return result;
 }
@@ -1049,7 +1049,7 @@ async function handler(req, res) {
     if (!name || !track || startDate === null || completionDate === null || (startDate && completionDate && completionDate < startDate))
       return send(res, 400, { error: "Enter the intern name, program or track, and valid dates." });
     const id = randomUUID();
-    const credentialId = `WEBLOX-INT-${new Date().getFullYear()}-${randomUUID().slice(0, 8).toUpperCase()}`;
+    const credentialId = `webloxel-INT-${new Date().getFullYear()}-${randomUUID().slice(0, 8).toUpperCase()}`;
     const signatureAsset = async (field) => {
       const value = cleanText(body[field], 2048);
       if (!value) return null;
@@ -1072,7 +1072,7 @@ async function handler(req, res) {
     const imageAssets = { signature1: signature1?.content, signature2: signature2?.content, logo };
     const certificateData = {
       name, track, startDate, completionDate,
-      description: cleanText(body.description, 500) || "For outstanding dedication, practical contribution, and successful completion of the WEBLOX Internship Program.",
+      description: cleanText(body.description, 500) || "For outstanding dedication, practical contribution, and successful completion of the webloxel Internship Program.",
       credentialId,
       issuedAt: new Date().toISOString().slice(0, 10),
       signatory1Name: cleanText(body.signatory1Name, 120) || "Chukwuemeka Nkama",
@@ -1882,7 +1882,7 @@ try {
   await migrate(pool);
   await pool.query("SELECT 1");
   server.listen(port, () =>
-    console.log(`WEBLOX API connected to PostgreSQL and listening on http://localhost:${port}`),
+    console.log(`webloxel API connected to PostgreSQL and listening on http://localhost:${port}`),
   );
 } catch (error) {
   const errorCode = typeof error === "object" && error !== null && "code" in error ? error.code : undefined;

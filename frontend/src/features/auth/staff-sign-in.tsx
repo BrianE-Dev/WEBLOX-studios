@@ -58,7 +58,7 @@ export default function StaffSignInPage({ email: initialEmail = '', invite: init
   return <AuthShell
     eyebrow={activating ? 'Invitation setup' : 'Secure staff access'}
     title={activating ? 'Set up your account' : 'Sign in'}
-    description={activating ? 'Choose a password to activate your invited WEBLOX staff account.' : 'Sign in with your staff email and password.'}
+    description={activating ? 'Choose a password to activate your invited webloxel staff account.' : 'Sign in with your staff email and password.'}
   >
     <form onSubmit={submit} className="mt-8 grid gap-4">
       <label className="text-sm font-medium text-zinc-300">Email address
@@ -77,7 +77,7 @@ export default function StaffSignInPage({ email: initialEmail = '', invite: init
     {activating && <button type="button" onClick={switchToSignIn} className="mt-5 w-full text-center text-sm text-violet-300 transition hover:text-white">Already set a password? Sign in</button>}
     {notice && <div className={'mt-5 rounded-xl border p-4 text-sm '+(success ? 'border-emerald-300/20 bg-emerald-400/10 text-emerald-200' : 'border-rose-300/20 bg-rose-400/10 text-rose-200')} role="status" aria-live="polite">{notice}</div>}
     <div className="mt-6 flex justify-between gap-3 text-sm">
-      <Link href="/" className="text-zinc-500 transition hover:text-white">WEBLOX Studios</Link>
+      <Link href="/" className="text-zinc-500 transition hover:text-white">webloxel</Link>
       <Link href="/staff-admin" className="text-zinc-500 transition hover:text-white">Staff administrator</Link>
     </div>
   </AuthShell>;

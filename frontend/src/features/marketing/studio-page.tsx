@@ -21,7 +21,7 @@ export default function StudioPage() {
       <section className="studio-products-hero overflow-hidden bg-[#faf9fc]">
         <div className="mx-auto grid max-w-7xl items-center gap-8 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-[.9fr_1.1fr] lg:gap-14 lg:py-24">
           <div className="relative z-10">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet-700">WEBLOX / Studio</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet-700">webloxel / Studio</p>
             <h1 className="mt-5 max-w-2xl text-4xl font-semibold leading-[1.08] tracking-[-0.05em] text-slate-950 sm:text-6xl">Ideas shaped into useful products.</h1>
             <p className="mt-5 max-w-xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">We work from the first product question through design and engineering, making digital experiences clearer, more useful, and ready to grow.</p>
             <div className="mt-8 flex flex-wrap gap-3">
@@ -33,7 +33,7 @@ export default function StudioPage() {
             </div>
           </div>
 
-          <div role="group" aria-label="A preview of selected WEBLOX projects" className="studio-preview-group relative mx-auto h-[300px] w-full max-w-[620px] sm:h-[410px]">
+          <div role="group" aria-label="A preview of selected webloxel projects" className="studio-preview-group relative mx-auto h-[300px] w-full max-w-[620px] sm:h-[410px]">
             <div aria-hidden="true" className="studio-preview-float-layer pointer-events-none absolute inset-0 z-20">
               {floatingProducts.map(({ product, left, direction }, index) => <span key={product.image} data-spread={direction} className="studio-floating-product" style={{ left, top: '2%' }}>
                 <span className="studio-product-float" style={{ animationDelay: `${index * -0.7}s` }}>

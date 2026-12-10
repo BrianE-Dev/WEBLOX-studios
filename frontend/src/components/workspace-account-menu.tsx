@@ -19,7 +19,7 @@ type Props = {
 /** Compact account menu; profile editing lives in the workspace settings page. */
 export default function WorkspaceAccountMenu({ account, roleLabel, onOpenProfileSettings, onSignOut }: Props) {
   const menuRef = useRef<HTMLDetailsElement>(null);
-  const initials = (account.name || 'WEBLOX')
+  const initials = (account.name || 'webloxel')
     .trim()
     .split(/\s+/)
     .map((part) => part[0])

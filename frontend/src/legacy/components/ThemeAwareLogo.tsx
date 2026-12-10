@@ -1,5 +1,5 @@
 // @ts-nocheck
-export default function ThemeAwareLogo({ alt = 'WEBLOX Studios', small = false }) {
+export default function ThemeAwareLogo({ alt = 'webloxel', small = false }) {
   const size = small ? '-small' : ''
   return <span className={`theme-aware-logo${small ? ' theme-aware-logo-small' : ''}`} aria-label={alt}>
     <img className="theme-logo-dark" src={`/assets/logo-dark${size}.png`} alt={alt} />

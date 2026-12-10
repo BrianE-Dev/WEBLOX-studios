@@ -135,7 +135,7 @@ export default function WorkspaceProfileSettings({ account, roleLabel, theme, on
         <div>
           <span className="eyebrow">ACCOUNT SETTINGS</span>
           <h2>Profile and preferences</h2>
-          <p>Manage the details and security for your WEBLOX workspace account.</p>
+          <p>Manage the details and security for your webloxel workspace account.</p>
         </div>
       </header>
 

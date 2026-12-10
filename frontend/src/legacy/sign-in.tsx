@@ -61,7 +61,7 @@ export default function SignIn() {
     <main className="signin-shell">
       <a className="signin-brand" href="/">
         <ThemeAwareLogo alt="" />
-        <span>WEBLOX <em>WORKSPACE</em></span>
+        <span>webloxel <em>WORKSPACE</em></span>
       </a>
       <section className="signin-card">
         <span className="eyebrow">SECURE WORKSPACE</span>
@@ -69,7 +69,7 @@ export default function SignIn() {
         <p>{settings.copy}</p>
         <div className="audience-options">
           {settings.staffEnabled && <button type="button" onClick={() => chooseAudience('staff')}>
-            <b>{settings.staffLabel}</b><small>WEBLOX team members</small>
+            <b>{settings.staffLabel}</b><small>webloxel team members</small>
           </button>}
           {settings.internEnabled && <button type="button" className={audience === 'intern' ? 'active' : ''} onClick={() => chooseAudience('intern')}>
             <b>{settings.internLabel}</b><small>Internship participants</small>
@@ -82,7 +82,7 @@ export default function SignIn() {
         </form>}
         {notice && <div className="signin-error" role="status">{notice}</div>}
         <div className="signin-note">Your password is private. The super admin can manage the sign-in page and registered staff details, but cannot view or change an individual password.</div>
-        <a className="signin-back" href="/">← Back to WEBLOX Studios</a>
+        <a className="signin-back" href="/">← Back to webloxel</a>
       </section>
     </main>
   )

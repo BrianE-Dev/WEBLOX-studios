@@ -36,33 +36,33 @@ function RouteMetadata() {
   useEffect(() => {
     const pathKey = pathname.replace(/\/+$/, '') || '/'
     const labels = {
-      '/internship': 'WEBLOX Internship Program | WEBLOX Studios',
-      '/': 'WEBLOX Studios — Technology venture studio',
-      '/index.html': 'WEBLOX Studios — Technology venture studio',
-      '/sign-in': 'Sign in | WEBLOX Studios',
-      '/sign-in.html': 'Sign in | WEBLOX Studios',
-      '/staff-sign-in': 'Staff and intern sign in | WEBLOX Studios',
-      '/staff-sign-in.html': 'Staff and intern sign in | WEBLOX Studios',
-      '/staff-admin': 'Staff admin | WEBLOX Studios',
-      '/staff-admin.html': 'Staff admin | WEBLOX Studios',
-      '/master-admin': 'Master admin | WEBLOX Studios',
-      '/master-admin.html': 'Master admin | WEBLOX Studios',
-      '/staff-dashboard': 'Staff dashboard | WEBLOX Studios',
-      '/staff-dashboard.html': 'Staff dashboard | WEBLOX Studios',
-      '/staff-portfolio': 'Portfolio builder | WEBLOX Studios',
-      '/staff-portfolio.html': 'Portfolio builder | WEBLOX Studios',
-      '/intern-portal': 'Intern portal | WEBLOX Studios',
-      '/intern-portal.html': 'Intern portal | WEBLOX Studios',
-      '/portfolio': 'Portfolio | WEBLOX Studios',
-      '/portfolio.html': 'Portfolio | WEBLOX Studios',
+      '/internship': 'webloxel Internship Program | webloxel',
+      '/': 'webloxel — Technology venture studio',
+      '/index.html': 'webloxel — Technology venture studio',
+      '/sign-in': 'Sign in | webloxel',
+      '/sign-in.html': 'Sign in | webloxel',
+      '/staff-sign-in': 'Staff and intern sign in | webloxel',
+      '/staff-sign-in.html': 'Staff and intern sign in | webloxel',
+      '/staff-admin': 'Staff admin | webloxel',
+      '/staff-admin.html': 'Staff admin | webloxel',
+      '/master-admin': 'Master admin | webloxel',
+      '/master-admin.html': 'Master admin | webloxel',
+      '/staff-dashboard': 'Staff dashboard | webloxel',
+      '/staff-dashboard.html': 'Staff dashboard | webloxel',
+      '/staff-portfolio': 'Portfolio builder | webloxel',
+      '/staff-portfolio.html': 'Portfolio builder | webloxel',
+      '/intern-portal': 'Intern portal | webloxel',
+      '/intern-portal.html': 'Intern portal | webloxel',
+      '/portfolio': 'Portfolio | webloxel',
+      '/portfolio.html': 'Portfolio | webloxel',
     }
     const descriptions = {
-      '/': 'WEBLOX Studios builds, launches, and scales digital products for global markets. Thoughtful systems, decisive execution, and engineering for lasting value.',
-      '/index.html': 'WEBLOX Studios builds, launches, and scales digital products for global markets. Thoughtful systems, decisive execution, and engineering for lasting value.',
-      '/internship': 'Build practical experience through real studio work, structured mentorship, and hands-on contribution in the WEBLOX Internship Program.',
+      '/': 'webloxel builds, launches, and scales digital products for global markets. Thoughtful systems, decisive execution, and engineering for lasting value.',
+      '/index.html': 'webloxel builds, launches, and scales digital products for global markets. Thoughtful systems, decisive execution, and engineering for lasting value.',
+      '/internship': 'Build practical experience through real studio work, structured mentorship, and hands-on contribution in the webloxel Internship Program.',
     }
     if (labels[pathKey]) {
-      if (descriptions[pathKey]) setPageSeo({ title: pathKey === '/' || pathKey === '/index.html' ? 'WEBLOX Studios | Technology Venture Studio' : labels[pathKey], description: descriptions[pathKey], path: pathKey === '/index.html' ? '/' : pathKey })
+      if (descriptions[pathKey]) setPageSeo({ title: pathKey === '/' || pathKey === '/index.html' ? 'webloxel | Technology Venture Studio' : labels[pathKey], description: descriptions[pathKey], path: pathKey === '/index.html' ? '/' : pathKey })
       else document.title = labels[pathKey]
     }
 

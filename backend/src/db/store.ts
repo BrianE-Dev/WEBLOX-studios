@@ -322,7 +322,7 @@ export function createPostgresStore(pool) {
         await client.query(
           `INSERT INTO workspace_messages (id, message_type, subject, body, sender_account_id, sender_name, sender_email)
            VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          [id, type, subject, body, sender?.id || null, sender?.name || 'WEBLOX Reports', sender?.email || ''],
+          [id, type, subject, body, sender?.id || null, sender?.name || 'webloxel Reports', sender?.email || ''],
         );
         if (recipientIds.length) await client.query(
           `INSERT INTO workspace_message_recipients (message_id, account_id)

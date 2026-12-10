@@ -80,6 +80,6 @@ export default function PortfolioPresentation({ portfolio = {}, preview = false 
     <ExperienceTimeline entries={portfolio.education} title="Education" eyebrow="LEARNING" education />
     {!!recommendations.length && <section className="presentation-section"><span className="eyebrow">ENDORSEMENTS</span><h2>What Colleagues Say</h2><div className="presentation-testimonials">{recommendations.map((item, index) => { const quote = typeof item === 'string' ? item : item.quote || item.recommendation || item.text; const name = item.name || item.author; return quote ? <article key={item.id || `${name || 'recommendation'}-${index}`}><blockquote>“{quote}”</blockquote>{(name || item.title || item.organization) && <div>{name && <b>{name}</b>}<small>{[item.title, item.organization].filter(Boolean).join(' @ ')}</small></div>}</article> : null })}</div></section>}
     {(email || cvUrl) && <section className="presentation-contact"><div><span className="eyebrow">LET'S CONNECT</span><h2>Have a project in mind?</h2></div>{email && <a className="button" href={`mailto:${email}`}>Contact me <span aria-hidden="true">→</span></a>}</section>}
-    {!preview && <footer className="presentation-footer">Portfolio by {portfolio.name || ''} · Built with WEBLOX Studios</footer>}
+    {!preview && <footer className="presentation-footer">Portfolio by {portfolio.name || ''} · Built with webloxel</footer>}
   </div>
 }

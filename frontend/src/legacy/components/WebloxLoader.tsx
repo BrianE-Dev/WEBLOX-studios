@@ -30,7 +30,7 @@ export default function WebloxLoader({ fullscreen = true, label }) {
     window.addEventListener('weblox-theme-change', syncTheme)
     return () => window.removeEventListener('weblox-theme-change', syncTheme)
   }, [])
-  return <div className={className} role="status" aria-label={label || 'Loading WEBLOX Studios'}>
+  return <div className={className} role="status" aria-label={label || 'Loading webloxel'}>
     <div className="weblox-loader-brand" aria-hidden="true">
       <div className="weblox-loader-mark">
         <img src={theme === 'light' ? '/assets/mini-logo-light-small.png' : '/assets/mini-logo-dark-small.png'} alt="" width={theme === 'light' ? 84 : 80} height={theme === 'light' ? 68 : 84} />
@@ -41,7 +41,7 @@ export default function WebloxLoader({ fullscreen = true, label }) {
           <path className="loader-module loader-module-bottom-left" d="M31 93H19V81" />
         </svg>
       </div>
-      <div className="weblox-loader-wordmark">WEBLOX <span>STUDIOS</span></div>
+      <div className="weblox-loader-wordmark">webloxel</div>
     </div>
     {label && <span className="weblox-loader-label">{label}</span>}
   </div>

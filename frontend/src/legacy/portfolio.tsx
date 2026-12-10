@@ -24,7 +24,7 @@ export default function PortfolioPage() {
         if (!result?.published || result.slug !== slug) throw new Error('Portfolio unavailable')
         if (!active) return
         setPortfolio(result.published)
-        document.title = `${result.published.name || 'Staff'} | WEBLOX Studios Portfolio`
+        document.title = `${result.published.name || 'Staff'} | webloxel Portfolio`
         setStatus('ready')
       } catch {
         if (active) setStatus('unavailable')
@@ -35,9 +35,9 @@ export default function PortfolioPage() {
   }, [])
 
   return <main className="portfolio-public">
-    <a className="portfolio-brand" href="/"><ThemeAwareLogo /><span>WEBLOX <small>STAFF PORTFOLIO</small></span></a>
+    <a className="portfolio-brand" href="/"><ThemeAwareLogo /><span>webloxel <small>STAFF PORTFOLIO</small></span></a>
     {status === 'loading' && <PageLoadingSkeleton label="Loading portfolio" />}
-    {status === 'unavailable' && <div className="portfolio-unavailable" role="status"><span className="eyebrow">PORTFOLIO UNAVAILABLE</span><h1>This portfolio isn't available.</h1><p>It may be unpublished or the link may be incorrect.</p><a className="button secondary" href="/">Return to WEBLOX Studios</a></div>}
+    {status === 'unavailable' && <div className="portfolio-unavailable" role="status"><span className="eyebrow">PORTFOLIO UNAVAILABLE</span><h1>This portfolio isn't available.</h1><p>It may be unpublished or the link may be incorrect.</p><a className="button secondary" href="/">Return to webloxel</a></div>}
     {status === 'ready' && portfolio && <PortfolioPresentation portfolio={portfolio} />}
   </main>
 }
