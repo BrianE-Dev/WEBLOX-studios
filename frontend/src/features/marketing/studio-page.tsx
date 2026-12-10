@@ -25,7 +25,7 @@ export default function StudioPage() {
             <h1 className="mt-5 max-w-2xl text-4xl font-semibold leading-[1.08] tracking-[-0.05em] text-slate-950 sm:text-6xl">Ideas shaped into useful products.</h1>
             <p className="mt-5 max-w-xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">We work from the first product question through design and engineering, making digital experiences clearer, more useful, and ready to grow.</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <a href="#collection" className="inline-flex min-h-12 items-center justify-center gap-3 rounded-full bg-slate-950 px-6 py-3 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-violet-800">Explore the collection <span aria-hidden="true">↓</span></a>
+              <a href="#collection" className="inline-flex min-h-12 items-center justify-center gap-3 rounded-full bg-slate-950 px-6 py-3 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-violet-800">Explore our projects <span aria-hidden="true">↓</span></a>
               <Link href="/start-a-project" className="inline-flex min-h-12 items-center justify-center rounded-full border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-800 transition hover:border-violet-200 hover:text-violet-800">Start a project</Link>
             </div>
             <div className="mt-9 flex flex-wrap gap-x-6 gap-y-2 text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
@@ -33,23 +33,23 @@ export default function StudioPage() {
             </div>
           </div>
 
-          <div role="group" aria-label="A preview of the product collection" className="studio-preview-group relative mx-auto h-[300px] w-full max-w-[620px] sm:h-[410px]">
+          <div role="group" aria-label="A preview of selected WEBLOX projects" className="studio-preview-group relative mx-auto h-[300px] w-full max-w-[620px] sm:h-[410px]">
             <div aria-hidden="true" className="studio-preview-float-layer pointer-events-none absolute inset-0 z-20">
               {floatingProducts.map(({ product, left, direction }, index) => <span key={product.image} data-spread={direction} className="studio-floating-product" style={{ left, top: '2%' }}>
                 <span className="studio-product-float" style={{ animationDelay: `${index * -0.7}s` }}>
-                  <Image src={`/images/project-previews/${product.image}`} alt="" fill sizes="96px" className="object-cover object-top" />
+                  <Image src={`/images/new-projects/${product.image}`} alt="" fill sizes="96px" className="object-cover object-top" />
                 </span>
               </span>)}
             </div>
             <div className="studio-feature-product studio-feature-product--main absolute left-[3%] top-[16%] w-[78%] overflow-hidden rounded-2xl border border-white bg-white p-2 shadow-[0_24px_70px_-34px_rgba(15,23,42,.32)] sm:rounded-3xl sm:p-3">
               <div className="relative aspect-[1.48] overflow-hidden rounded-xl bg-slate-100 sm:rounded-2xl">
-                <Image src={`/images/project-previews/${feature.image}`} alt={feature.alt} fill sizes="(max-width: 640px) 75vw, 460px" className="object-cover object-top" priority />
+                <Image src={`/images/new-projects/${feature.image}`} alt={feature.alt} fill sizes="(max-width: 640px) 75vw, 460px" className="object-cover object-top" priority />
               </div>
               <p className="px-2 pb-1 pt-3 text-xs font-semibold text-slate-700 sm:px-3 sm:pb-2 sm:text-sm">{feature.product}<span className="px-2 text-slate-300">/</span>{feature.kind}</p>
             </div>
             <div className="studio-feature-product studio-feature-product--support absolute bottom-[4%] right-[9%] w-[48%] overflow-hidden rounded-2xl border border-white bg-white p-1.5 shadow-[0_24px_70px_-34px_rgba(15,23,42,.3)] sm:rounded-3xl sm:p-2.5">
               <div className="relative aspect-[1.48] overflow-hidden rounded-xl bg-slate-100 sm:rounded-2xl">
-                <Image src={`/images/project-previews/${supporting.image}`} alt={supporting.alt} fill sizes="(max-width: 640px) 45vw, 300px" className="object-cover object-top" />
+                <Image src={`/images/new-projects/${supporting.image}`} alt={supporting.alt} fill sizes="(max-width: 640px) 45vw, 300px" className="object-cover object-top" />
               </div>
               <p className="px-2 pb-1 pt-2 text-[10px] font-semibold text-slate-700 sm:px-3 sm:pb-1.5 sm:text-xs">{supporting.product}<span className="px-1.5 text-slate-300">/</span>{supporting.kind}</p>
             </div>

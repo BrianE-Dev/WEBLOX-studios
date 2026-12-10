@@ -117,7 +117,7 @@ function ProcessJourney(){
   </div>
  </section>;
 }
-const productHeadlines=['Joyful onboarding','AI chat & search','Clean dashboards','Editable profiles'];
+const productHeadlines=['real-world needs','everyday business','better learning','thoughtful care'];
 
 function ProjectShowcase(){
  const reduceMotion=useReducedMotion();
@@ -137,18 +137,18 @@ function ProjectShowcase(){
  const cards=(copy:boolean)=><div className="flex shrink-0 items-center gap-5 pr-5 sm:gap-8 sm:pr-8" aria-hidden={copy||undefined}>
   {projectScreens.map((screen,index)=><motion.article key={`${copy?'copy-':''}${screen.image}`} initial={reduceMotion?false:{opacity:0,y:28}} whileInView={reduceMotion?undefined:{opacity:1,y:0}} viewport={{once:true,amount:.2}} transition={{duration:.65,delay:copy?0:index*.08,ease:[.22,1,.36,1]}} className={`${screen.width} group relative shrink-0 ${index%2===0?'self-start':'self-end'} ${index%3===1?'translate-y-5 sm:translate-y-9':''}`}>
    <div className={`relative ${screen.ratio} overflow-hidden rounded-[1.35rem] bg-[#f0f0f2] p-2.5 sm:rounded-[1.8rem] sm:p-3`}>
-    <Image src={`/images/project-previews/${screen.image}`} alt={copy?'':screen.alt} fill sizes="(max-width: 640px) 80vw, 650px" className="object-cover object-top transition-transform duration-700 group-hover:scale-[1.025]" priority={!copy&&index<2}/>
+    <Image src={`/images/new-projects/${screen.image}`} alt={copy?'':screen.alt} fill sizes="(max-width: 640px) 80vw, 650px" className="object-cover object-top transition-transform duration-700 group-hover:scale-[1.025]" priority={!copy&&index<2}/>
    </div>
    <div className="absolute -left-2 -top-3 flex items-center gap-2 rounded-full bg-white/95 py-1.5 pl-1.5 pr-3 shadow-[0_8px_30px_rgba(15,23,42,.09)] ring-1 ring-slate-950/[.04] backdrop-blur sm:-left-3 sm:-top-4 sm:py-2 sm:pl-2 sm:pr-4"><span className="grid h-7 w-7 place-items-center rounded-full bg-slate-950 text-[9px] font-bold tracking-tight text-white sm:h-9 sm:w-9 sm:text-[10px]">{screen.product.slice(0,2).toUpperCase()}</span><span className="text-[10px] font-semibold text-slate-700 sm:text-xs">{screen.product}</span></div>
    <p className="mt-3 px-1 text-xs font-medium text-slate-600 sm:mt-4 sm:px-2 sm:text-sm">{screen.title}</p>
   </motion.article>)}
  </div>;
  return <section id="work" className="overflow-hidden bg-white py-20 sm:py-28" aria-labelledby="work-heading">
-  <motion.div initial="hidden" whileInView="visible" viewport={{once:true,amount:.35}} variants={{hidden:{},visible:{transition:{staggerChildren:reduceMotion?0:.12}}}} className="mx-auto max-w-7xl px-5 sm:px-8"><div className="max-w-4xl"><motion.p variants={reveal} transition={reduceMotion?{duration:0}:revealTransition} className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.18em] text-violet-700"><Search size={14} strokeWidth={1.8}/> Product experiences</motion.p><motion.h2 variants={reveal} transition={reduceMotion?{duration:0}:revealTransition} id="work-heading" className="mt-5 min-h-[1.08em] text-4xl font-semibold leading-[1.04] tracking-[-.05em] text-slate-950 sm:text-6xl" aria-live="polite">Made for <span className="text-violet-700">{typedHeadline}</span><span className="ml-1 inline-block h-[.78em] w-[2px] translate-y-[.04em] animate-pulse bg-violet-500" aria-hidden="true"/></motion.h2><motion.p variants={reveal} transition={reduceMotion?{duration:0}:revealTransition} className="mt-4 max-w-xl text-sm leading-6 text-slate-600 sm:text-base">A moving collection of digital product details, interfaces, and ideas.</motion.p></div></motion.div>
+  <motion.div initial="hidden" whileInView="visible" viewport={{once:true,amount:.35}} variants={{hidden:{},visible:{transition:{staggerChildren:reduceMotion?0:.12}}}} className="mx-auto max-w-7xl px-5 sm:px-8"><div className="max-w-4xl"><motion.p variants={reveal} transition={reduceMotion?{duration:0}:revealTransition} className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.18em] text-violet-700"><Search size={14} strokeWidth={1.8}/> Selected projects</motion.p><motion.h2 variants={reveal} transition={reduceMotion?{duration:0}:revealTransition} id="work-heading" className="mt-5 min-h-[1.08em] text-4xl font-semibold leading-[1.04] tracking-[-.05em] text-slate-950 sm:text-6xl" aria-live="polite">Made for <span className="text-violet-700">{typedHeadline}</span><span className="ml-1 inline-block h-[.78em] w-[2px] translate-y-[.04em] animate-pulse bg-violet-500" aria-hidden="true"/></motion.h2><motion.p variants={reveal} transition={reduceMotion?{duration:0}:revealTransition} className="mt-4 max-w-xl text-sm leading-6 text-slate-600 sm:text-base">A selection of digital products and experiences from our project portfolio.</motion.p></div></motion.div>
   <div className="mt-10 overflow-hidden py-6 sm:mt-14 sm:py-8">
    <div className="flex w-max animate-project-marquee motion-reduce:animate-none">{cards(false)}{cards(true)}</div>
   </div>
-  <div className="mx-auto mt-5 flex max-w-7xl justify-center px-5 sm:px-8"><Link href="/studio" className="group inline-flex items-center gap-3 rounded-full border border-slate-200 bg-white px-6 py-3.5 text-sm font-semibold text-slate-900 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-lg hover:shadow-violet-950/5">Explore more products <span className="grid h-7 w-7 place-items-center rounded-full bg-slate-950 text-white transition duration-300 group-hover:bg-violet-700"><ArrowUpRight size={15}/></span></Link></div>
+  <div className="mx-auto mt-5 flex max-w-7xl justify-center px-5 sm:px-8"><Link href="/studio" className="group inline-flex items-center gap-3 rounded-full border border-slate-200 bg-white px-6 py-3.5 text-sm font-semibold text-slate-900 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-lg hover:shadow-violet-950/5">Explore more projects <span className="grid h-7 w-7 place-items-center rounded-full bg-slate-950 text-white transition duration-300 group-hover:bg-violet-700"><ArrowUpRight size={15}/></span></Link></div>
  </section>;
 }
 const testimonials=[
