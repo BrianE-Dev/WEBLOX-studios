@@ -11,12 +11,12 @@
   "dependencies": {
     "@resvg/resvg-js": "^2.6.2",
     "dotenv": "^18.0.3",
-    "pg": "^8.23.0"
+    "pg": "^8.23.0",
+    "tsx": "^4.20.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/pg": "^8.15.0",
-    "tsx": "^4.20.0",
     "typescript": "^5.9.0"
   }
 }
