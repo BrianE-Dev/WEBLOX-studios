@@ -17,7 +17,7 @@ export function MarketingPage({ path }: { path: MarketingPath }) {
     <div className="public-site min-h-screen bg-white text-slate-950">
       <SiteHeader />
       <main className={isServices ? 'py-0' : 'mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-20'}>
-        <div className={isServices?'services-page-hero relative isolate grid min-h-[calc(100svh-5rem)] content-center gap-0 bg-[#050507] py-14 md:py-16':'max-w-3xl'} style={isServices ? { backgroundImage: "linear-gradient(100deg,rgba(3,3,5,.84) 0%,rgba(3,3,5,.78) 54%,rgba(3,3,5,.86) 100%),url('/images/project-previews/servicehero.jpg')", backgroundSize: 'cover', backgroundPosition: 'center 48%' } : undefined}>
+        <div className={isServices?'services-page-hero relative isolate grid min-h-[calc(100svh-5rem)] content-center gap-0 bg-[#050507] py-14 md:py-16':'max-w-3xl'} style={isServices ? { backgroundImage: "linear-gradient(100deg,rgba(3,3,5,.84) 0%,rgba(3,3,5,.78) 54%,rgba(3,3,5,.86) 100%),url('/images/new-projects/CloudHub.png')", backgroundSize: 'cover', backgroundPosition: 'center 48%' } : undefined}>
           <div className={isServices ? 'relative z-10 max-w-5xl' : ''}>
             <p className={`text-xs font-bold uppercase tracking-[0.18em] ${isServices?'text-violet-50':'text-violet-700'}`}>webloxel <span className={`px-2 ${isServices?'text-white/40':'text-slate-300'}`}>/</span>{title}</p>
             <h1 className={`mt-5 text-4xl font-semibold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl ${isServices?'max-w-[15ch] text-slate-50':'text-slate-950'}`}>{isServices?'Digital products, built around your business.':title}</h1>
