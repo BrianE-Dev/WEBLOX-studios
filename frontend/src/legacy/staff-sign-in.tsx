@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { useState } from 'react'
 import { authRequest, clearStaffSession, saveStaffSession } from './lib/staffAuth.ts'
-import BrandMark from '../components/brand-mark'
+import LoginLogo from '../components/login-logo'
 
 const params = new URLSearchParams(location.search)
 
@@ -66,7 +66,7 @@ export default function StaffSignIn() {
 
   return (
     <main className="staff-auth">
-      <a href="/" className="staff-auth-brand"><BrandMark alt="" className="public-brand-mark" /> webloxel <span className="eyebrow">STAFF WORKSPACE</span></a>
+      <a href="/" className="staff-auth-brand"><LoginLogo alt="" className="public-brand-mark" /> webloxel <span className="eyebrow">STAFF WORKSPACE</span></a>
       <section className="staff-auth-card" aria-labelledby="authTitle">
         <span className="eyebrow">SECURE STAFF ACCESS</span>
         <h1 id="authTitle">{activating ? 'Set up your account.' : 'Welcome back.'}</h1>

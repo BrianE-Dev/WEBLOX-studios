@@ -5,7 +5,7 @@ import { authRequest, clearStaffSession, staffRequest } from './lib/staffAuth.ts
 import { useThemePreference } from './components/ThemeSettings.tsx'
 import ImageLibrary from './components/ImageLibrary.tsx'
 import ThemeAwareLogo from './components/ThemeAwareLogo.tsx'
-import BrandMark from '../components/brand-mark'
+import LoginLogo from '../components/login-logo'
 import PageLoadingSkeleton from './components/PageLoadingSkeleton.tsx'
 import DashboardNavIcon from './components/DashboardNavIcon.tsx'
 import WorkspaceAccountMenu, { WorkspaceNotificationButton } from '../components/workspace-account-menu'
@@ -151,7 +151,7 @@ export default function InternPortal() {
     !sessionChecked ? <PageLoadingSkeleton label="Loading intern portal" /> :
     <main className={`intern-shell${intern ? ' has-sidebar' : ''}${sidebarCollapsed ? ' is-collapsed' : ''}`}>
       {!intern ? (
-        <section className="intern-card intern-login"><a className="intern-brand" href="/"><BrandMark className="public-brand-mark" /> webloxel</a><span className="eyebrow">webloxel INTERNSHIP PROGRAM</span><h1>Intern sign in</h1><p>Use the email and temporary password provided by your administrator.</p>
+        <section className="intern-card intern-login"><a className="intern-brand" href="/"><LoginLogo className="public-brand-mark" /> webloxel</a><span className="eyebrow">webloxel INTERNSHIP PROGRAM</span><h1>Intern sign in</h1><p>Use the email and temporary password provided by your administrator.</p>
           <form className="intern-form" onSubmit={signIn}><label>Email address<input name="email" type="email" autoComplete="username" required /></label><label>Password<input name="password" type="password" autoComplete="current-password" required /></label><button className="button" type="submit" disabled={loginBusy}>{loginBusy ? 'Signing in…' : 'Sign in'}</button></form>
           {loginNotice && <div className="intern-notice" role="alert">{loginNotice}</div>}
         </section>

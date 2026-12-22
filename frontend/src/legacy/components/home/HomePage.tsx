@@ -142,7 +142,7 @@ export function ProjectEnquiry() {
 
 export function SiteFooter() {
   return <footer><div className="shell"><div className="footer-grid">
-    <div><a className="brand" href="/" aria-label="webloxel home"><img src="/assets/brand-wordmark.jpeg" style={{ width: '180px', height: 'auto' }} alt="webloxel studios" /></a><p>A technology venture studio building, launching, and scaling digital products for global markets.</p><small>ENGINEERED FOR LEVERAGE</small></div>
+    <div><p>A technology venture studio building, launching, and scaling digital products for global markets.</p><small>ENGINEERED FOR LEVERAGE</small></div>
     <div><strong>Explore</strong><a href="/ventures">Ventures</a><a href="/services">Services</a><a href="/studio">Studio</a><a href="/insights">Insights</a></div>
     <div><strong>Company</strong><a href="/careers">Careers</a><a href="/internship">Internship</a><a href="/#enquiry">Start a project</a><a href="mailto:studio@weblox.io">studio@weblox.io</a></div>
     <div className="status"><span><i /> All systems operational</span><small>Building products with purpose.<br />Engineering for lasting value.</small></div>
