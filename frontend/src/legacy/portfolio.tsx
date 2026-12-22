@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { useEffect, useState } from 'react'
 import PortfolioPresentation from './components/PortfolioPresentation.tsx'
-import ThemeAwareLogo from './components/ThemeAwareLogo.tsx'
+import BrandMark from '../components/brand-mark'
 import PageLoadingSkeleton from './components/PageLoadingSkeleton.tsx'
 
 export default function PortfolioPage() {
@@ -35,7 +35,7 @@ export default function PortfolioPage() {
   }, [])
 
   return <main className="portfolio-public">
-    <a className="portfolio-brand" href="/"><ThemeAwareLogo /><span>webloxel <small>STAFF PORTFOLIO</small></span></a>
+    <a className="portfolio-brand" href="/"><BrandMark alt="" className="public-brand-mark" /><span>webloxel <small>STAFF PORTFOLIO</small></span></a>
     {status === 'loading' && <PageLoadingSkeleton label="Loading portfolio" />}
     {status === 'unavailable' && <div className="portfolio-unavailable" role="status"><span className="eyebrow">PORTFOLIO UNAVAILABLE</span><h1>This portfolio isn't available.</h1><p>It may be unpublished or the link may be incorrect.</p><a className="button secondary" href="/">Return to webloxel</a></div>}
     {status === 'ready' && portfolio && <PortfolioPresentation portfolio={portfolio} />}

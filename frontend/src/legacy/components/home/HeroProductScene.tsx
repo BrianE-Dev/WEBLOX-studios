@@ -120,14 +120,10 @@ export default function HeroProductScene() {
 
         const updateTheme = () => {
           const styles = getComputedStyle(document.documentElement)
-          const isLight = document.documentElement.dataset.theme === 'light'
           modules.forEach((mesh) => {
             const color = styles.getPropertyValue(mesh.userData.target.color).trim()
             if (color) mesh.material.color.set(color)
           })
-          if (markRef.current) {
-            markRef.current.src = isLight ? '/assets/mini-logo-light-small.png' : '/assets/mini-logo-dark-small.png'
-          }
         }
         updateTheme()
         themeObserver = new MutationObserver(updateTheme)
@@ -228,6 +224,6 @@ export default function HeroProductScene() {
   }, [])
 
   return <div ref={hostRef} className="hero-product-scene" aria-hidden="true">
-    <img ref={markRef} className="hero-product-mark" src="/assets/mini-logo-dark-small.png" width="80" height="84" loading="lazy" decoding="async" alt="" />
+    <img ref={markRef} className="hero-product-mark" src="/assets/brand-mark.jpeg" width="80" height="84" loading="lazy" decoding="async" alt="" />
   </div>
 }

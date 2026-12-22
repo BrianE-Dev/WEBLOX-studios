@@ -208,7 +208,7 @@ export default function InternshipPage() {
             <div aria-hidden="true" className="absolute inset-3 rounded-[1rem] border border-violet-200/80 sm:inset-4" />
             <div aria-hidden="true" className="absolute inset-[1.15rem] rounded-[.8rem] border border-slate-100 sm:inset-[1.35rem]" />
             <div aria-hidden="true" className="absolute -right-16 -top-20 -z-10 h-64 w-64 rounded-full border border-violet-200/50" />
-            <img src="/assets/weblox-logo-light.png" alt="" className="relative h-10 w-auto object-contain sm:h-12" />
+            <img src="/assets/brand-mark.jpeg" alt="" className="relative h-10 w-[80px] object-contain sm:h-12 sm:w-24" />
             <p className="relative mt-3 text-[9px] font-bold uppercase tracking-[0.24em] text-violet-800 sm:text-[10px]">webloxel <span className="px-1.5 text-violet-300">/</span> Internship Program</p>
             <span aria-hidden="true" className="relative mt-5 h-px w-16 bg-violet-300" />
             <p className="relative mt-5 text-[9px] font-semibold uppercase tracking-[0.2em] text-slate-500">Awarded for successful completion</p>

@@ -44,9 +44,8 @@ export default function SiteFooter() {
       <div className="mx-auto max-w-7xl px-5 pb-0 pt-14 sm:px-8 sm:pt-20">
         <div className="grid gap-12 lg:grid-cols-[1.2fr_1.8fr] lg:gap-20">
           <div className="max-w-sm">
-            <Link href="/" aria-label="webloxel home" className="inline-flex items-center gap-3 text-lg font-bold tracking-[.08em] text-white">
-              <img src="/assets/weblox-mark.png" alt="" className="h-7 w-auto object-contain" />
-              <span>webloxel</span>
+            <Link href="/" aria-label="webloxel home" className="inline-flex items-center">
+              <img src="/assets/brand-wordmark.jpeg" alt="webloxel studios" className="h-auto w-[180px] rounded-sm object-contain" />
             </Link>
             <p className="mt-5 text-sm leading-6 text-zinc-400">Thoughtful engineering and digital products, built to move good ideas forward.</p>
             <Link href="/start-a-project" className="footer-text-link mt-6 inline-flex items-center gap-2 text-sm font-semibold text-white transition-colors hover:text-violet-300">

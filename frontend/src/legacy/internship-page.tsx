@@ -27,8 +27,8 @@ function CertificateSample() {
     <div className="internship-certificate-layout">
       <div className="internship-certificate-frame"><article className="internship-certificate-art">
         <span className="certificate-corner top-left" /><span className="certificate-corner top-right" /><span className="certificate-corner bottom-left" /><span className="certificate-corner bottom-right" />
-        <img className="certificate-watermark" src="/assets/weblox-logo-light.png" alt="" />
-        <div className="certificate-wordmark"><img src="/assets/weblox-logo-light.png" alt="webloxel" /><span>webloxel <small>VENTURE FOUNDRY</small></span></div>
+        <img className="certificate-watermark" src="/assets/brand-mark.jpeg" alt="" />
+        <div className="certificate-wordmark"><img src="/assets/brand-mark.jpeg" alt="webloxel" /><span>webloxel <small>VENTURE FOUNDRY</small></span></div>
         <span className="certificate-overline">A PRACTICAL VENTURE CONTRIBUTION</span><h3>CERTIFICATE OF INTERNSHIP</h3><span className="certificate-presented">THIS IS PROUDLY PRESENTED TO</span>
         <strong className="certificate-sample-name">Clarissa Adamu</strong>
         <p>For outstanding dedication and successful completion of the webloxel Internship Program, contributing practical work to webloxel Studio ventures.</p>

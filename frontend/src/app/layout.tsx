@@ -14,13 +14,13 @@ export const metadata = {
     title: 'webloxel | Technology Venture Studio',
     description: 'webloxel builds, launches, and scales digital products for global markets.',
     url: '/',
-    images: [{ url: '/assets/weblox-logo.png', alt: 'webloxel' }],
+    images: [{ url: '/assets/brand-mark.jpeg', alt: 'webloxel' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'webloxel | Technology Venture Studio',
     description: 'webloxel builds, launches, and scales digital products for global markets.',
-    images: ['/assets/weblox-logo.png'],
+    images: ['/assets/brand-mark.jpeg'],
   },
 };
 
@@ -35,7 +35,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             '@type': 'Organization',
             name: 'webloxel',
             url: 'https://weblox.io/',
-            logo: 'https://weblox.io/assets/weblox-logo.png',
+            logo: 'https://weblox.io/assets/brand-mark.jpeg',
             description: 'A technology venture studio building, launching, and scaling digital products in global markets.',
           }),
         }} />

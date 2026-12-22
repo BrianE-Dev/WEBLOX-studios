@@ -21,7 +21,7 @@ export default function HomePage(){
  const [wordIndex,setWordIndex]=useState(0);
  const [wordIsChanging,setWordIsChanging]=useState(false);
  useEffect(()=>{const fade=window.setTimeout(()=>setWordIsChanging(true),6500);const change=window.setTimeout(()=>{setWordIndex(value=>(value+1)%words.length);setWordIsChanging(false);},7200);return()=>{window.clearTimeout(fade);window.clearTimeout(change);};},[wordIndex]);
- return <div className="public-site min-h-screen bg-white text-slate-950"><SiteHeader/><main>
+ return <div className="public-site min-h-screen bg-white text-slate-950"><SiteHeader logoVariant="wordmark"/><main>
   <section className="relative isolate overflow-hidden bg-white">
    <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_50%_42%,rgba(237,233,254,.78),transparent_48%)]" />
    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">

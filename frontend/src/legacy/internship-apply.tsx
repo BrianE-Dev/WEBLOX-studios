@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { useEffect, useState } from 'react'
-import ThemeAwareLogo from './components/ThemeAwareLogo.tsx'
+import BrandMark from '../components/brand-mark'
 import { submitInternshipApplication } from './lib/internshipApi.ts'
 
 export default function InternshipApply() {
@@ -47,7 +47,7 @@ export default function InternshipApply() {
   }
 
   return <main className="internship-page">
-    <header className="internship-nav"><a href="/" className="internship-brand"><ThemeAwareLogo /><b>webloxel</b></a><div className="internship-apply-nav-actions"><button className="theme-toggle" type="button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`} title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}>{theme === 'dark' ? '☀' : '◐'}</button><a className="button secondary" href="/internship">Back to internship</a></div></header>
+    <header className="internship-nav"><a href="/" className="internship-brand"><BrandMark className="public-brand-mark" /><b>webloxel</b></a><div className="internship-apply-nav-actions"><button className="theme-toggle" type="button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`} title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}>{theme === 'dark' ? '☀' : '◐'}</button><a className="button secondary" href="/internship">Back to internship</a></div></header>
     <section className="internship-section">
       <div className="internship-section-heading"><div><span className="eyebrow">INTERNSHIP APPLICATION · THREE MONTHS</span><h1>Apply for an internship</h1></div><p>Choose a track and tell us how you can contribute to practical webloxel studio work. The program runs for three months.</p></div>
       {status === 'success' ? <article className="internship-card"><h2>Application received</h2><p>Thank you for applying to the webloxel internship. The team will review your application.</p></article> : <form className="internship-application-form" onSubmit={submit}>

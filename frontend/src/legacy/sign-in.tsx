@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { useEffect, useState } from 'react'
-import ThemeAwareLogo from './components/ThemeAwareLogo.tsx'
+import BrandMark from '../components/brand-mark'
 import { authRequest } from './lib/staffAuth.ts'
 
 const defaults = {
@@ -60,7 +60,7 @@ export default function SignIn() {
   return (
     <main className="signin-shell">
       <a className="signin-brand" href="/">
-        <ThemeAwareLogo alt="" />
+        <BrandMark alt="" className="public-brand-mark" />
         <span>webloxel <em>WORKSPACE</em></span>
       </a>
       <section className="signin-card">

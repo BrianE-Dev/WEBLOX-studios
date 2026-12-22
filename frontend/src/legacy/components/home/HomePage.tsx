@@ -78,13 +78,14 @@ function ThemeToggle() {
   return <button className="theme-toggle" type="button" onClick={() => setTheme(next)} aria-label={`Switch to ${next} mode`} title={`Switch to ${next} mode`}>{theme === 'dark' ? '☀' : '◐'}</button>
 }
 
-export function SiteHeader({ ctaHref = '#enquiry', activeHref = '' } = {}) {
+export function SiteHeader({ ctaHref = '#enquiry', activeHref = '', logoVariant = 'mark' } = {}) {
   const [menuOpen, setMenuOpen] = useState(false)
-  const theme = useSiteTheme()
+  const logoSrc = logoVariant === 'wordmark' ? '/assets/brand-wordmark.jpeg' : '/assets/brand-mark.jpeg'
+  const logoWidth = logoVariant === 'wordmark' ? '132px' : '68px'
   const closeMenu = () => setMenuOpen(false)
   return <header className="home-header">
     <div className="nav shell">
-      <a className="brand" href="/" aria-label="webloxel home"><span className="mark"><img src={theme === 'light' ? '/assets/logo-light-small.png' : '/assets/logo-dark-small.png'} width="34" height="34" alt="" /></span><span>webloxel</span></a>
+      <a className="brand" href="/" aria-label="webloxel home"><img src={logoSrc} style={{ width: logoWidth, height: 'auto' }} alt={logoVariant === 'wordmark' ? 'webloxel studios' : 'webloxel'} /></a>
       <nav aria-label="Primary">{primaryLinks.map(([label, href]) => <a key={href} className={href === activeHref ? 'active' : undefined} href={href}>{label}</a>)}</nav>
       <div className="nav-actions"><ThemeToggle /><a className="button small" href={ctaHref}>Let’s Build <Arrow /></a><a className="button small portal-signin-link" href="/sign-in">Sign in</a><button className="menu" type="button" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>{menuOpen ? '×' : '☰'}</button></div>
     </div>
@@ -140,9 +141,8 @@ export function ProjectEnquiry() {
 }
 
 export function SiteFooter() {
-  const theme = useSiteTheme()
   return <footer><div className="shell"><div className="footer-grid">
-    <div><a className="brand" href="/"><span className="mark"><img src={theme === 'light' ? '/assets/logo-light-small.png' : '/assets/logo-dark-small.png'} width="34" height="34" alt="" /></span><span>webloxel</span></a><p>A technology venture studio building, launching, and scaling digital products for global markets.</p><small>ENGINEERED FOR LEVERAGE</small></div>
+    <div><a className="brand" href="/" aria-label="webloxel home"><img src="/assets/brand-wordmark.jpeg" style={{ width: '180px', height: 'auto' }} alt="webloxel studios" /></a><p>A technology venture studio building, launching, and scaling digital products for global markets.</p><small>ENGINEERED FOR LEVERAGE</small></div>
     <div><strong>Explore</strong><a href="/ventures">Ventures</a><a href="/services">Services</a><a href="/studio">Studio</a><a href="/insights">Insights</a></div>
     <div><strong>Company</strong><a href="/careers">Careers</a><a href="/internship">Internship</a><a href="/#enquiry">Start a project</a><a href="mailto:studio@weblox.io">studio@weblox.io</a></div>
     <div className="status"><span><i /> All systems operational</span><small>Building products with purpose.<br />Engineering for lasting value.</small></div>
@@ -186,7 +186,7 @@ export default function HomePage() {
   }, [])
 
   return <>
-    <SiteHeader />
+    <SiteHeader logoVariant="wordmark" />
     <main>
       <section ref={heroRef} className="hero shell">
         <div><span className="chip"><i /> TECHNOLOGY VENTURE STUDIO</span><h1><strong>We build, launch, and scale digital products for global markets.</strong></h1><p>webloxel turns ideas into useful products through thoughtful engineering, decisive execution, and systems built to grow.</p><div className="actions"><a className="button" href="#enquiry">Start a Project <Arrow /></a><a className="button secondary" href="/studio">Explore Our Work</a></div><div className="metrics"><span><b>100%</b>Custom-built</span><span><b>6 weeks</b>Idea to MVP</span><span><b>Day 1</b>Scalable architecture</span></div></div>
