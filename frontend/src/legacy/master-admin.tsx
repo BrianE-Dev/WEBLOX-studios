@@ -56,6 +56,8 @@ export default function MasterAdmin() {
   const [roleConfirmOpen, setRoleConfirmOpen] = useState(false)
   const [roleAssignmentNotice, setRoleAssignmentNotice] = useState({ text: '', success: false })
   const [applications, setApplications] = useState([])
+  const [enquiries, setEnquiries] = useState([])
+  const [enquiriesError, setEnquiriesError] = useState('')
   const [applicantNotice, setApplicantNotice] = useState('')
   const [internshipTracks, setInternshipTracks] = useState([])
   const [trackToRemove, setTrackToRemove] = useState(null)
@@ -133,6 +135,16 @@ export default function MasterAdmin() {
     }
   }, [])
   const refreshApplicants = useCallback(async () => setApplications((await adminRequest('/api/admin/internship-applications')).applications), [])
+  const refreshEnquiries = useCallback(async () => {
+    try {
+      const result = await adminRequest('/api/admin/enquiries')
+      setEnquiries(result.enquiries || [])
+      setEnquiriesError('')
+    } catch (error) {
+      setEnquiriesError(error.message || 'Project enquiries could not be loaded.')
+      throw error
+    }
+  }, [])
   const refreshInternshipTracks = useCallback(async () => setInternshipTracks((await adminRequest('/api/admin/internship-tracks')).tracks), [])
   const refreshCertificates = useCallback(async () => setCertificates((await adminRequest('/api/admin/certificates')).certificates), [])
   const refreshActivity = useCallback(async () => {
@@ -143,13 +155,13 @@ export default function MasterAdmin() {
   const refreshNotifications = useCallback(async () => setMarketingNotifications((await adminRequest('/api/marketing/notifications')).notifications || []), [])
 
   const loadAll = useCallback(async () => {
-    const results = await Promise.allSettled([refreshStaff(), refreshOnlineStaff(), refreshInterns(), refreshAdmins(), refreshRoleUsers(), refreshApplicants(), refreshInternshipTracks(), refreshActivity(), refreshWorkspace(), refreshCertificates(), refreshNotifications()])
+    const results = await Promise.allSettled([refreshStaff(), refreshOnlineStaff(), refreshInterns(), refreshAdmins(), refreshRoleUsers(), refreshApplicants(), refreshEnquiries(), refreshInternshipTracks(), refreshActivity(), refreshWorkspace(), refreshCertificates(), refreshNotifications()])
     const error = results.find((result) => result.status === 'rejected')
     const hasErrors = Boolean(error) || results.some((result) => result.status === 'fulfilled' && result.value === false)
     setSyncHasErrors(hasErrors)
     if (!hasErrors) setLastSyncedAt(new Date())
     if (error) setNotice({ text: error.reason?.message || 'Some administrator data could not be loaded.', success: false })
-  }, [refreshStaff, refreshOnlineStaff, refreshInterns, refreshAdmins, refreshRoleUsers, refreshApplicants, refreshInternshipTracks, refreshActivity, refreshWorkspace, refreshCertificates, refreshNotifications])
+  }, [refreshStaff, refreshOnlineStaff, refreshInterns, refreshAdmins, refreshRoleUsers, refreshApplicants, refreshEnquiries, refreshInternshipTracks, refreshActivity, refreshWorkspace, refreshCertificates, refreshNotifications])
 
   useEffect(() => {
     let active = true
@@ -177,7 +189,7 @@ export default function MasterAdmin() {
     let active = true
     loadAll().then(() => { if (!active) return })
     const refreshLiveData = async () => {
-      const results = await Promise.allSettled([refreshStaff(), refreshOnlineStaff(), refreshInterns(), refreshAdmins(), refreshRoleUsers(), refreshApplicants(), refreshInternshipTracks(), refreshActivity(), refreshWorkspace(), refreshCertificates(), refreshNotifications()])
+      const results = await Promise.allSettled([refreshStaff(), refreshOnlineStaff(), refreshInterns(), refreshAdmins(), refreshRoleUsers(), refreshApplicants(), refreshEnquiries(), refreshInternshipTracks(), refreshActivity(), refreshWorkspace(), refreshCertificates(), refreshNotifications()])
       if (!active) return
       const hasErrors = results.some((result) => result.status === 'rejected' || (result.status === 'fulfilled' && result.value === false))
       setSyncHasErrors(hasErrors)
@@ -185,7 +197,7 @@ export default function MasterAdmin() {
     }
     const timer = setInterval(() => { void refreshLiveData() }, 15_000)
     return () => { active = false; clearInterval(timer) }
-  }, [loginReady, loadAll, refreshStaff, refreshInterns, refreshAdmins, refreshRoleUsers, refreshApplicants, refreshInternshipTracks, refreshActivity, refreshWorkspace, refreshCertificates, refreshNotifications])
+  }, [loginReady, loadAll, refreshStaff, refreshInterns, refreshAdmins, refreshRoleUsers, refreshApplicants, refreshEnquiries, refreshInternshipTracks, refreshActivity, refreshWorkspace, refreshCertificates, refreshNotifications])
 
   useEffect(() => {
     if (!loginReady) return undefined
@@ -502,6 +514,7 @@ export default function MasterAdmin() {
     { id: 'overview', label: 'Overview', icon: <DashboardNavIcon name="overview" />, onSelect: () => showPage('overview') },
     { id: 'people', label: 'Staff & access', shortLabel: 'People', icon: <DashboardNavIcon name="people" />, onSelect: () => showPage('people') },
     { id: 'applicants', label: 'Applicants', icon: <DashboardNavIcon name="applicants" />, onSelect: () => showPage('applicants') },
+    { id: 'enquiries', label: 'Project enquiries', icon: <DashboardNavIcon name="overview" />, onSelect: () => showPage('enquiries') },
     { id: 'history', label: 'Activity & reports', shortLabel: 'Activity', icon: <DashboardNavIcon name="history" />, onSelect: () => showPage('history') },
     { id: 'interns', label: 'Interns', icon: <DashboardNavIcon name="tracks" />, onSelect: () => showPage('interns') },
     { id: 'admins', label: 'Users', icon: <DashboardNavIcon name="settings" />, onSelect: () => showPage('admins') },
@@ -512,7 +525,7 @@ export default function MasterAdmin() {
   ]
 
   return <main className={`master-shell${sidebarCollapsed ? ' is-collapsed' : ''}`}>
-    <header className="master-head"><button className="workspace-sidebar-toggle workspace-rail-toggle" type="button" onClick={() => setSidebarCollapsed((value) => !value)} aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}><span aria-hidden="true">{sidebarCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}</span></button><div className="master-brand"><div><h1 className="master-title">{page === 'overview' ? 'Overview' : page === 'people' ? 'People & access' : page === 'interns' ? 'Interns' : page === 'admins' ? 'Users' : page === 'applicants' ? 'Applicants' : page === 'tracks' ? 'Internship tracks' : page === 'history' ? 'Activity & reports' : page === 'certificates' ? 'Certificates' : 'Settings'}</h1></div></div>{account && <div className="master-actions"><WorkspaceNotificationButton unreadCount={marketingNotifications.filter((item) => !item.read_at).length} onClick={() => location.assign('/marketing?tab=Notifications')} /><button className="workspace-refresh-button master-refresh-button" type="button" onClick={loadAll} aria-label="Refresh workspace data" title={syncHasErrors ? 'Some data could not refresh. Try again.' : `Refresh workspace data${lastSyncedAt ? ` · Updated ${lastSyncedAt.toLocaleTimeString()}` : ''}`}><RefreshCw size={17} aria-hidden="true" /></button><WorkspaceAccountMenu account={account} roleLabel="Master administrator" onOpenProfileSettings={() => showPage('settings')} onSignOut={signOut} /></div>}</header>
+    <header className="master-head"><button className="workspace-sidebar-toggle workspace-rail-toggle" type="button" onClick={() => setSidebarCollapsed((value) => !value)} aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}><span aria-hidden="true">{sidebarCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}</span></button><div className="master-brand"><div><h1 className="master-title">{page === 'overview' ? 'Overview' : page === 'people' ? 'People & access' : page === 'interns' ? 'Interns' : page === 'admins' ? 'Users' : page === 'applicants' ? 'Applicants' : page === 'enquiries' ? 'Project enquiries' : page === 'tracks' ? 'Internship tracks' : page === 'history' ? 'Activity & reports' : page === 'certificates' ? 'Certificates' : 'Settings'}</h1></div></div>{account && <div className="master-actions"><WorkspaceNotificationButton unreadCount={marketingNotifications.filter((item) => !item.read_at).length} onClick={() => location.assign('/marketing?tab=Notifications')} /><button className="workspace-refresh-button master-refresh-button" type="button" onClick={loadAll} aria-label="Refresh workspace data" title={syncHasErrors ? 'Some data could not refresh. Try again.' : `Refresh workspace data${lastSyncedAt ? ` · Updated ${lastSyncedAt.toLocaleTimeString()}` : ''}`}><RefreshCw size={17} aria-hidden="true" /></button><WorkspaceAccountMenu account={account} roleLabel="Master administrator" onOpenProfileSettings={() => showPage('settings')} onSignOut={signOut} /></div>}</header>
     {!account ? <section className="master-card"><h2>Opening workspace sign in…</h2></section> : <div id="masterConsole" className={sidebarCollapsed ? 'is-collapsed' : ''}>
       <aside className={`master-card master-sidebar${sidebarOpen ? ' is-open' : ''}`}>
         <div className="master-sidebar-brand"><ThemeAwareLogo alt="" small /><span className="workspace-sidebar-copy"><b>webloxel</b><small>ADMINISTRATION</small></span></div>
@@ -524,7 +537,7 @@ export default function MasterAdmin() {
             <span className="master-nav-section-label">PEOPLE</span>
             { [['people', 'Staff & access'], ['interns', 'Interns'], ['admins', 'Users'], ['applicants', 'Applicants']].map(([key, label]) => <button key={key} type="button" title={label} aria-label={label} className={page === key ? 'active' : ''} aria-current={page === key ? 'page' : undefined} onClick={(event) => handleSidebarItem(event, key)}><DashboardNavIcon name={key} /><span className="dashboard-nav-label">{label}</span></button>) }
             <span className="master-nav-section-label">OPERATIONS</span>
-            { [['tracks', 'Internship tracks'], ['history', 'Activity & reports'], ['certificates', 'Certificates']].map(([key, label]) => <button key={key} type="button" title={label} aria-label={label} className={page === key ? 'active' : ''} aria-current={page === key ? 'page' : undefined} onClick={(event) => handleSidebarItem(event, key)}><DashboardNavIcon name={key} /><span className="dashboard-nav-label">{label}</span></button>) }
+            { [['enquiries', 'Project enquiries'], ['tracks', 'Internship tracks'], ['history', 'Activity & reports'], ['certificates', 'Certificates']].map(([key, label]) => <button key={key} type="button" title={label} aria-label={label} className={page === key ? 'active' : ''} aria-current={page === key ? 'page' : undefined} onClick={(event) => handleSidebarItem(event, key)}><DashboardNavIcon name={key} /><span className="dashboard-nav-label">{label}</span></button>) }
             <span className="master-nav-section-label">ADMINISTRATION</span>
             <button type="button" title="Settings" aria-label="Settings" className={page === 'settings' ? 'active' : ''} aria-current={page === 'settings' ? 'page' : undefined} onClick={(event) => handleSidebarItem(event, 'settings')}><DashboardNavIcon name="settings" /><span className="dashboard-nav-label">Settings</span></button>
           </nav>
@@ -577,6 +590,8 @@ export default function MasterAdmin() {
         </section>}
 
         {page === 'applicants' && <section className="master-card"><span className="eyebrow">INTERNSHIP APPLICANTS</span><h2>Applicant submissions</h2><Notice>{applicantNotice}</Notice><div className="master-list">{applications.length ? applications.map((app) => <article className="master-row" key={app.id}><div><b>{app.fullName}</b><small>{app.email} · {app.phone} · {app.track} · Received {fmt(app.createdAt)}</small>{[['Background', app.background], ['Background details', app.backgroundDetails], ['Skills', app.skills], ['Motivation', app.motivation], ['Availability', `${app.startDate || ''} · ${app.duration || ''} · ${app.availability || ''}`], ['Contribution', app.contribution]].filter(([, value]) => value).map(([label, value]) => <small key={label}>{label}: {Array.isArray(value) ? value.join(', ') : value}</small>)}<div>{[['Portfolio', app.portfolioUrl], ['GitHub', app.githubUrl], ['LinkedIn', app.linkedinUrl]].filter(([, url]) => /^https?:\/\//i.test(url || '')).map(([label, url]) => <a key={label} href={url} target="_blank" rel="noopener noreferrer">{label} </a>)}</div>{app.resume?.name && <button className="button secondary" type="button" onClick={() => downloadResume(app)}>Download CV · {app.resume.name}</button>}</div></article>) : <p>No internship applications have been received yet.</p>}</div></section>}
+
+        {page === 'enquiries' && <section className="master-card"><span className="eyebrow">PROJECT ENQUIRIES</span><h2>Project enquiries</h2><p>Submissions from the public Start a Project form, newest first.</p>{enquiriesError && <Notice>{enquiriesError}</Notice>}<div className="master-list">{enquiries.length ? enquiries.map((enquiry) => <article className="master-row" key={enquiry.id}><div><b>{enquiry.name}{enquiry.company ? ` · ${enquiry.company}` : ''}</b><small>{enquiry.email}{enquiry.phone ? ` · ${enquiry.phone}` : ''} · Received {fmt(enquiry.createdAt)}</small><small>{enquiry.projectType} · Budget: {enquiry.budgetRange} · Timeline: {enquiry.timeline}</small><p style={{ whiteSpace: 'pre-wrap' }}>{enquiry.description}</p></div></article>) : <p>{enquiriesError ? 'Could not load project enquiries.' : 'No project enquiries have been submitted yet.'}</p>}</div></section>}
 
         {page === 'tracks' && <>
           <section className="master-card"><span className="eyebrow">INTERNSHIP TRACKS</span><h2>Manage application options</h2><p>Selectable tracks are open on the public application form. Turn a track off to keep it visible but greyed out. Removing a track deletes it from the form; submitted applications remain unchanged.</p><form className="master-form master-track-form" onSubmit={addInternshipTrack}><label>New track name<input name="name" maxLength="100" placeholder="e.g. Data Science / AI" required /></label><label className="master-track-add-toggle"><input name="isSelectable" type="checkbox" /> Open for applications immediately</label><button className="button" type="submit" disabled={trackBusy === 'new'}>{trackBusy === 'new' ? 'Adding…' : 'Add track'}</button></form><Notice success={trackNotice.success}>{trackNotice.text}</Notice><div className="master-list">{internshipTracks.length ? internshipTracks.map((track) => <article className="master-row master-track-row" key={track.id}><div><b>{track.name}</b><small>{track.isSelectable ? 'Applicants can select this track.' : 'Shown in the application list but currently unavailable.'}</small></div><label className="master-track-toggle"><input type="checkbox" checked={track.isSelectable} disabled={trackBusy === String(track.id)} onChange={(event) => setInternshipTrackAvailability(track, event.target.checked)} /><span>{track.isSelectable ? 'Selectable' : 'Disabled'}</span></label><button className="button secondary master-danger" type="button" disabled={trackBusy === String(track.id)} onClick={() => setTrackToRemove(track)}>Remove</button></article>) : <p>No internship tracks are configured.</p>}</div></section>

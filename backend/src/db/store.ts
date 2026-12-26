@@ -157,6 +157,15 @@ export function createPostgresStore(pool) {
       }
     },
 
+    async listEnquiries() {
+      const { rows } = await pool.query(
+        `SELECT id, name, company, email, phone, project_type AS "projectType",
+          budget_range AS "budgetRange", description, timeline, created_at AS "createdAt"
+         FROM enquiries ORDER BY created_at DESC, id DESC`,
+      );
+      return rows;
+    },
+
     async createEnquiry(enquiry) {
       const { rows } = await pool.query(
         `INSERT INTO enquiries

@@ -1413,6 +1413,13 @@ async function handler(req, res) {
     return send(res, 200, { applications: await store.listInternshipApplications() });
   }
 
+  if (url.pathname === "/api/admin/enquiries" && req.method === "GET") {
+    const current = await currentSession(req);
+    if (!current || current.account.accountType !== "master_admin")
+      return send(res, 403, { error: "Master administrator access is required." });
+    return send(res, 200, { enquiries: await store.listEnquiries() });
+  }
+
   if (url.pathname === "/api/admin/internship-tracks") {
     const current = await currentSession(req);
     if (!current || current.account.accountType !== "master_admin")
