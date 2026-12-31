@@ -5,7 +5,7 @@ export const metadata = {
   title: 'webloxel | Technology Venture Studio',
   description: 'webloxel builds, launches, and scales digital products for global markets.',
   metadataBase: new URL('https://weblox.io'),
-  icons: { icon: '/assets/weblox-app-icon.png', apple: '/assets/weblox-app-icon.png' },
+  icons: { icon: '/assets/webloxel-favicon.png', apple: '/assets/webloxel-favicon.png' },
   robots: { index: true, follow: true },
   alternates: { canonical: '/' },
   openGraph: {
