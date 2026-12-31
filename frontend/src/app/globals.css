@@ -15,6 +15,13 @@
 
 @font-face { font-family: "Manrope"; src: url("/fonts/manrope-latin.woff2") format("woff2"); font-style: normal; font-weight: 400 800; font-display: swap; }
 
+.workspace-select { color-scheme: dark; accent-color:#a855f7; }
+.workspace-select:invalid { color:#a1a1aa; }
+.workspace-select option { color:#fff; background-color:#111112; }
+.workspace-select option:disabled { color:#a1a1aa; }
+.workspace-select option:checked { color:#fff; background-color:#7c3aed; }
+.workspace-select option:hover,.workspace-select option:focus-visible { color:#fff; background-color:#7c3aed; }
+
 /* Slim, custom scrollbar for browsers that render page scrollbars. */
 html { scrollbar-width:thin; scrollbar-color:#09090b #f1f1f5; scrollbar-gutter:stable; }
 html::-webkit-scrollbar { width:8px; height:8px; }

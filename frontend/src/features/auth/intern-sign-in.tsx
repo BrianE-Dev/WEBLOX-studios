@@ -65,7 +65,7 @@ export default function InternSignInPage() {
   return <AuthShell eyebrow="webloxel workspace" title="Sign in" description="Choose your workspace. We'll take you to the right place after you sign in.">
     <form onSubmit={submit} className="mt-8 grid gap-4">
       <label className="text-sm font-medium text-zinc-300">I am signing in as
-        <select className={fieldClass} name="workspace" value={workspace} onChange={(event) => { setWorkspace(event.target.value as Workspace | ''); setNotice(''); }} required>
+        <select className={`${fieldClass} workspace-select`} name="workspace" value={workspace} onChange={(event) => { setWorkspace(event.target.value as Workspace | ''); setNotice(''); }} required>
           <option value="" disabled>Select a workspace</option>
           {workspaces.map((item) => <option value={item.value} key={item.value}>{item.label} - {item.description}</option>)}
         </select>
